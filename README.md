@@ -180,7 +180,7 @@ Connect the FM-1 by USB, close other MIDI clients and use [uv](https://docs.astr
 .base/.venv/bin/python .base/tools/fm1_install.py --info
 ```
 
-Only for the intended FM-1, run `.base/.venv/bin/python .base/tools/fm1_install.py app/build/beach1981.fwsc`. Keep power and USB connected through restart and the installer’s identity check. This build has been exercised in simulation, not verified on physical hardware.
+Only for the intended FM-1, run `.base/.venv/bin/python .base/tools/fm1_install.py app/build/beach1981.fwsc`. Keep power and USB connected through restart and the installer’s identity check. Tested on a physical FM-1. Beach, 1981 cannot load projects or samples from other firmwares.
 
 ## Compared with the Yamaha PS-20
 

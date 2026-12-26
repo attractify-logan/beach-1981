@@ -1,0 +1,10 @@
+{
+  "displayname": "Beach, 1981",
+  "author": "Logan Guthrie",
+  "what": "A portable orchestra inspired by the Yamaha PS-20. Play 13 voices, from organs to shimmering strings, over eight rhythms and two drum kits. Hold a chord for automatic bass and arpeggios, or mute the drums and play over a sustained backing.",
+  "kinds": ["synth"],
+  "image": "manual/card.png",
+  "color": "#EDB34B",
+  "cheat": "https://github.com/attractify-logan/beach-1981/blob/main/manual/Beach-1981.pdf",
+  "sounds": "none"
+}

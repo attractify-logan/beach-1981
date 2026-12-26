@@ -1,10 +1,15 @@
 {
   "schema": 1,
   "id": "beach1981",
-  "name": "Beach 1981",
+  "name": "Beach, 1981",
+  "author": "Logan Guthrie",
+  "license": "MIT",
   "tagline": "A portable orchestra, summer 1981",
   "description": "Ten PS-20-inspired voices plus pulse pluck, octave strings and a layered patch. Two six-pad drum kits, eight rhythms, automatic bass chords, arpeggios and stereo effects.",
   "tags": ["synth", "drum-machine", "arranger", "ambient"],
+  "install": "https://github.com/attractify-logan/beach-1981#build-and-install-on-the-fm-1",
+  "source": "https://github.com/attractify-logan/beach-1981",
+  "screenshot": "manual/card.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
