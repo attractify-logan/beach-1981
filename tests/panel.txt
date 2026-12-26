@@ -245,3 +245,63 @@ expect bar 0
 expect step 3
 tap PLAY
 expect running 0
+# Synchro standby at 120 bpm, then play from a fresh downbeat.
+tap HOME
+tap LFO
+expect light 1
+wait 230
+expect light 0
+wait 240
+expect light 1
+expect step -1
+expect running 0
+shot armed.png
+tap LFO
+wait 40
+expect light 0
+# 4/4 at 120: long-press recognized during the first half of bar two.
+tap PLAY
+wait 2040
+expect bar 1
+press SEQ
+wait 560
+release SEQ
+expect param16 1
+expect bar 0
+wait 1400
+expect bar 1
+# Disengage, then re-engage during the second half of the bar.
+press SEQ
+wait 600
+release SEQ
+expect param16 0
+press SEQ
+wait 590
+release SEQ
+expect bar -1
+wait 750
+expect bar 0
+wait 14000
+expect bar 7
+wait 2000
+expect bar 0
+tap HOME
+tap EDIT
+tap EDIT
+tap EDIT
+midi TRS B0 0B 40
+wait 40
+expect param23 50
+spin K2 -25
+wait 40
+expect usb_play_gain 2048
+spin K1 10
+wait 40
+expect param23 70
+shot live.png
+midi USB B0 0B 00
+wait 40
+expect param23 0
+midi B0 79 00
+wait 40
+expect param23 100

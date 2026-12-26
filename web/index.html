@@ -70,6 +70,10 @@
           <h2>Balance</h2>
           <div id="mix"></div>
         </div>
+        <div class="part">
+          <h2>Live <button id="audio-in" aria-pressed="false">Audio in</button></h2>
+          <div id="live"></div>
+        </div>
       </section>
       <footer>
         <div>
@@ -106,8 +110,10 @@
         <p>
           <b>Accompaniment.</b> Single or Fingered reserves C2–F♯3. In Single, play the root, adding a lower
           black key for minor, white for seventh, or both. Fingered plays up to four notes as held. Start runs
-          the rhythm; Synchro waits for a lower key. Memory holds a chord, Multi changes the bass, and
-          Variation adds an eighth-bar fill. The two arpeggios follow the chord while the rhythm runs.
+          the rhythm; the Start lamp pulses on each quarter while Sync waits, then on each downbeat. With the
+          clock stopped, bass and chord sustain together. Memory holds both after release. Multi changes the
+          bass pattern. The two arpeggios follow the chord while the rhythm runs. 8 bar varies a whole
+          measure: the first half counts this bar as one, the second half starts counting next bar.
         </p>
         <p>
           <b>FM-1.</b> PRESET selects a voice, ALGO a rhythm, SELECT the tempo. PLAY starts/stops, REC toggles
@@ -118,7 +124,14 @@
           memory, ARP cycles Off / Up / Up-down, LFO arms sync. Tap SEQ for rhythm mute (lit when muted); hold
           it for half a second to toggle the 8-bar variation. With accompaniment or sync, the first 12 keys
           control the lower register unless using standalone ARP. EDIT cycles the four knobs through Colour,
-          Balance and chord controls (mode, memory, multi bass, arpeggio). SAVE stores the panel on the FM-1.
+          Balance, chord controls (mode, memory, multi bass, arpeggio) and Live. SAVE stores the panel on the
+          FM-1.
+        </p>
+        <p>
+          <b>Live.</b> Expression (MIDI CC 11) swells the instrument, not the external source. Live knobs:
+          Expression, Aux in, kit, rhythm mute. On FM-1, send audio over USB. In the browser, wear headphones,
+          click Audio in and allow the default microphone or interface, then raise Aux in slowly. Disconnect
+          input when finished. Audio is monitored locally. Silencing notes does not disconnect the input.
         </p>
         <p>
           <b>MIDI.</b> Channel 10: kick 36, snare 38, closed/open hat 42/46, low conga 64, high conga 63,

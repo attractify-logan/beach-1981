@@ -18,12 +18,14 @@ globalThis.fm1Part({
     fm.beachNext = currentTime + 1 / 30;
     const step = fm.ex.beach_get(-1),
       bar = fm.ex.beach_get(-2),
-      note = fm.ex.beach_get(-3);
-    if (fm.lastStep !== step || fm.lastBar !== bar || fm.lastNote !== note) {
+      note = fm.ex.beach_get(-3),
+      light = fm.ex.beach_get(-5);
+    if (fm.lastStep !== step || fm.lastBar !== bar || fm.lastNote !== note || fm.lastLight !== light) {
+      fm.lastLight = light;
       fm.lastNote = note;
       fm.lastStep = step;
       fm.lastBar = bar;
-      fm.part("beach", { step, bar, note });
+      fm.part("beach", { step, bar, note, light });
     }
   },
 });

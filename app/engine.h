@@ -26,6 +26,8 @@ enum {
     RUN,
     ROOM_KIT,
     RHYTHM_MUTE,
+    EXPRESSION,
+    AUX,
     PARAMS
 };
 enum { PLUCK = 10, STRINGS, LAYER };
@@ -34,7 +36,7 @@ extern const uint8_t beach_max[PARAMS];
 extern const uint8_t beach_min[PARAMS];
 extern const uint8_t beach_pads[PERCUSSION];
 extern volatile uint8_t beach[PARAMS];
-extern volatile int beach_step, beach_bar, beach_playing;
+extern volatile int beach_step, beach_bar, beach_playing, beach_light;
 extern volatile int beach_arp_note;
 int beach_steps(void);
 int beach_division(void);

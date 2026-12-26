@@ -5,13 +5,21 @@ static const char *const voices[] = {"ORGAN 1", "TRUMPET", "CLARINET", "PIANO", 
                                      "ORGAN 2", "STRING",  "OBOE",     "HARPSICHORD", "VIBRAPHONE",
                                      "PLUCK",   "STRINGS", "LAYER"};
 static const char *const rhythms[] = {"MARCH", "WALTZ", "TANGO", "RHUMBA", "DISCO", "ROCK", "SWING", "SAMBA"};
-static const char *const labels[] = {"TONE",      "DRIFT",     "BLOOM",      "SPACE",    "DRUMS",      "CHORD",
-                                     "BASS",      "HARP",      "ORCHESTRA",  "RHYTHM",   "TEMPO",      "SUSTAIN",
-                                     "AUTO BASS", "MEMORY",    "MULTI BASS", "ARPEGGIO", "8 BAR FILL", "SYNCHRO",
-                                     "SOUND",     "DRUM PADS", "TRANSPORT",  "DRUM KIT", "RHYTHM MUTE"};
+static const char *const labels[] = {"TONE",      "DRIFT",      "BLOOM",       "SPACE",     "DRUMS",
+                                     "CHORD",     "BASS",       "HARP",        "ORCHESTRA", "RHYTHM",
+                                     "TEMPO",     "SUSTAIN",    "AUTO BASS",   "MEMORY",    "MULTI BASS",
+                                     "ARPEGGIO",  "8 BAR FILL", "SYNCHRO",     "SOUND",     "DRUM PADS",
+                                     "TRANSPORT", "DRUM KIT",   "RHYTHM MUTE", "EXPR",      "AUX IN"};
 static const char *const abc_names[] = {"OFF", "SINGLE", "FINGERED"};
 static const char *const arp_names[] = {"OFF", "UP", "UP-DOWN"};
-static const int pages[][4] = {{TONE, DRIFT, BLOOM, SPACE}, {DRUMS, CHORD, BASS, HARP}, {ABC, MEMORY, MULTI, ARP}};
+static const int pages[][4] = {{TONE, DRIFT, BLOOM, SPACE},
+                               {DRUMS, CHORD, BASS, HARP},
+                               {ABC, MEMORY, MULTI, ARP},
+                               {EXPRESSION, AUX, ROOM_KIT, RHYTHM_MUTE}};
+static const char *const page_names[] = {"COLOUR", "MIX", "AUTO BASS", "LIVE"};
+#ifdef PLAT_WEB
+static int web_aux_gain;
+#endif
 
 typedef struct {
     uint32_t magic;
@@ -23,7 +31,7 @@ static struct {
     uint32_t buttons, keys, until, seqStart, arpKey;
     int longSeq, recFromKeys, recHit, returnPage;
     uint8_t notes[NKEYS], drums[NKEYS];
-    int octave, page, dirty, draw, lastStep;
+    int octave, page, dirty, draw, lastStep, lastLight, lastBar;
     char msg[2][24];
     uint8_t last[PARAMS];
 } beach_ui;
@@ -70,6 +78,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master)
     }
     while (plat_midi_in(&m, &port))
         receive_packet(m);
+#ifdef PLAT_WEB
+    web_aux_gain = master * beach[AUX];
+#else
+    plat_usb_play_gain((4096u * beach[AUX] + 50u) / 100u);
+#endif
     beach_render(lr, n, master);
 }
 
@@ -122,7 +135,7 @@ static void adjust(int id, int value)
     char buf[8];
     beach[id] = clamp(value, beach_min[id], beach_max[id]);
     if (id == RUN) beach[SYNC] = 0;
-    if (id != RUN) beach_ui.dirty = 1;
+    if (id != RUN && id < EXPRESSION) beach_ui.dirty = 1;
     app_say(labels[id], value_label(id, buf));
 }
 
@@ -174,8 +187,8 @@ static void panel_button(int button)
         beach_ui.seqStart = plat_ms();
         beach_ui.longSeq = 0;
     } else if (button == B_EDIT) {
-        beach_ui.page = (beach_ui.page + 1) % 3;
-        app_say("KNOBS", ((const char *[]){"COLOUR", "MIX", "AUTO BASS"})[beach_ui.page]);
+        beach_ui.page = (beach_ui.page + 1) % (sizeof pages / sizeof pages[0]);
+        app_say("KNOBS", page_names[beach_ui.page]);
     } else if (button == B_SAVE) {
         Registration r = {.magic = 0x42438102u,
                           .octave = beach_ui.octave,
@@ -237,7 +250,7 @@ static void panel_input(void)
             int count = beach_max[id] + 1;
             adjust(id, (beach[id] + n % count + count) % count);
         } else
-            adjust(id, beach[id] + n * (id < VOICE ? 2 : 1));
+            adjust(id, beach[id] + n * (beach_max[id] == 100 ? 2 : 1));
     }
     for (int i = 0; i < NKEYS; i++) {
         if (!(((keys ^ beach_ui.keys) >> i) & 1u)) continue;
@@ -316,7 +329,9 @@ static void beach_draw(void)
     else
         cv_text(10, 76, &FONT_XS, beach[ROOM_KIT] ? "ALGO / ROOM" : "ALGO / RHYTHM", C_WAVE);
     if (beach[FILL])
-        cv_text(114, 70, &FONT_XS, beach_bar == 7 && beach_playing ? "FILL NOW" : "8 BAR FILL", C_WAVE);
+        cv_text(114, 70, &FONT_XS,
+                beach_bar == 7 && beach_playing && !beach[RHYTHM_MUTE] ? "FILL NOW" : "8 BAR FILL", C_WAVE);
+    cv_rect(221, 79, 8, 8, beach_light ? C_PUNCH : RGB(187, 182, 164));
     cv_text(10, 88, &FONT_M, rhythms[beach[STYLE]], C_INK);
     rockers(112, 85, 4, beach[STYLE], C_WAVE);
     cv_text(194, 76, &FONT_XS, "BPM", C_INK);
@@ -324,8 +339,9 @@ static void beach_draw(void)
     int steps = beach_steps(), division = beach_division(), step = beach_step;
     if (beach_playing) {
         char pos[] = "BAR 1/8";
-        pos[4] += beach_bar;
-        cv_text(10, 112, &FONT_XS, pos, C_INK);
+        int bar = beach_bar;
+        if (bar >= 0) pos[4] += bar;
+        cv_text(10, 112, &FONT_XS, bar < 0 ? "NEXT" : pos, C_INK);
     } else
         cv_text(10, 112, &FONT_XS, beach[SYNC] ? "ARMED" : "STOP", C_WAVE);
     for (int i = 0; i < steps; i++) {
@@ -339,7 +355,9 @@ static void beach_draw(void)
     cv_begin(240, 110, C_SHELL);
     for (int i = 0; i < 4; i++) {
         int x = 10 + 56 * i, id = pages[beach_ui.page][i];
-        cv_text(x, 0, &FONT_XS, labels[id], C_INK);
+        static const char *const compact[PARAMS] = {[ABC] = "CHORD", [MULTI] = "MULTI", [ARP] = "ARP",
+                                                    [RHYTHM_MUTE] = "MUTE", [ROOM_KIT] = "KIT"};
+        cv_text(x, 0, &FONT_XS, compact[id] ? compact[id] : labels[id], C_INK);
         cv_rect(x, 16, 49, 5, C_INK);
         cv_rect(x + 40 * beach[id] / beach_max[id], 13, 9, 11, C_SUN);
         cv_text(x, 26, &FONT_XS, value_label(id, buf), C_INK);
@@ -407,8 +425,10 @@ void app_frame(void)
             beach_ui.last[i] = beach[i];
             beach_ui.draw = 1;
         }
-    if (beach_ui.lastStep != beach_step) {
+    if (beach_ui.lastStep != beach_step || beach_ui.lastLight != beach_light || beach_ui.lastBar != beach_bar) {
         beach_ui.lastStep = beach_step;
+        beach_ui.lastLight = beach_light;
+        beach_ui.lastBar = beach_bar;
         beach_ui.draw = 1;
     }
     if (beach_ui.draw) {
@@ -433,7 +453,12 @@ __attribute__((used, visibility("default"))) void beach_set(int id, int v)
 __attribute__((used, visibility("default"))) int beach_get(int id)
 {
     if ((unsigned)id < PARAMS) return beach[id];
-    return id == -1 ? beach_step : id == -2 ? beach_bar : id == -3 ? beach_arp_note : beach_playing;
+    return id == -1   ? beach_step
+           : id == -2 ? beach_bar
+           : id == -3 ? beach_arp_note
+           : id == -5 ? beach_light
+           : id == -6 ? web_aux_gain
+                      : beach_playing;
 }
 #pragma pop_macro("__attribute__")
 #endif
@@ -447,6 +472,8 @@ int app_expect(const char *what, int *got)
         *got = beach_step;
     else if (!strcmp(what, "bar"))
         *got = beach_bar;
+    else if (!strcmp(what, "light"))
+        *got = beach_light;
     else if (!strcmp(what, "arp_note"))
         *got = beach_arp_note;
     else if (!strcmp(what, "running"))

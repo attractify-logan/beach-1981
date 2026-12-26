@@ -1,10 +1,12 @@
 // fm1-base's page extension: keep the stock panel and its real keyboard events.
-export function attach({ node }) {
+import { audioInput } from "../monitor.js";
+export function attach({ node, ac }) {
   const panel = document.getElementById("controls");
   const header = document.querySelector("body > header");
   const style = document.createElement("style");
   style.textContent = `
     #device { container-type: inline-size; }
+    .bar .midi [hidden] { display: none; }
     #controls [data-cap]::after {
       content: attr(data-cap); position: absolute; pointer-events: none;
       width: 100%; text-align: center; bottom: 10%; color: #3b4146;
@@ -57,13 +59,31 @@ export function attach({ node }) {
       key.setAttribute("aria-keyshortcuts", caps[i]);
     });
   }
+  const auxButton = document.createElement("button");
+  auxButton.id = "audio-in";
+  auxButton.textContent = "Audio in";
+  auxButton.disabled = true;
+  const mute = document.getElementById("mute");
+  mute.after(auxButton);
+  const input = audioInput(
+    auxButton,
+    async () => {
+      await ac.resume();
+      return ac;
+    },
+    () => node.port.postMessage({ type: "app", resetAux: true }),
+  );
+  const syncMute = () => input.mute(mute.getAttribute("aria-pressed") === "true");
+  syncMute();
+  new MutationObserver(syncMute).observe(mute, { attributes: true, attributeFilter: ["aria-pressed"] });
   const intro = document.createElement("button");
   intro.id = "intro-sound";
   intro.textContent = "Load intro";
   intro.title = "HOME + FX · Pluck, PS-20 drums and Mix controls. Keeps your rhythm and tempo.";
   intro.disabled = true;
   node.port.addEventListener("message", ({ data }) => {
-    if (data.type === "ready") intro.disabled = false;
+    if (data.type === "ready") intro.disabled = auxButton.disabled = false;
+    if (data.type === "aux") input.setLevel(data.level);
   });
   intro.onclick = () => {
     node.port.postMessage({ type: "app", intro: true });

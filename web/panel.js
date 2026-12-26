@@ -1,5 +1,6 @@
+import { audioInput } from "./monitor.js";
 const $ = (id) => document.getElementById(id);
-const state = [65, 18, 32, 34, 75, 70, 72, 65, 5, 5, 94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const state = [65, 18, 32, 34, 75, 70, 72, 65, 5, 5, 94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0];
 let arpKey,
   running = false;
 const drums = [36, 38, 42, 64, 63, 60];
@@ -28,6 +29,19 @@ let context,
   volume = 74;
 const status = (text) => ($("status").textContent = text);
 const post = (message) => node.port.postMessage({ type: "app", part: "beach", ...message });
+const input = audioInput(
+  $("audio-in"),
+  async () => {
+    send({ master: volume });
+    await loading;
+    return context;
+  },
+  () => set(24, 0),
+);
+let position = "";
+function showPosition() {
+  status(`${voices[state[8]]} / ${rhythms[state[9]]} · ${state[10]} BPM${position}`);
+}
 
 async function boot() {
   context = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
@@ -50,6 +64,7 @@ async function boot() {
         clearTimeout(timer);
         resolve();
       }
+      if (data.type === "aux") input.setLevel(data.level);
       if (data.part === "beach") {
         if (data.settings) {
           Object.assign(state, data.settings);
@@ -62,15 +77,10 @@ async function boot() {
         running = data.step >= 0;
         $("start").setAttribute("aria-pressed", running);
         const beat = state[9] === 6 ? 3 : 4;
-        $("start").style.setProperty(
-          "--accent",
-          data.step >= 0 && data.step % beat === 0 ? "#f14522" : "#353534",
-        );
-        if (data.step >= 0)
-          status(
-            `${voices[state[8]]} / ${rhythms[state[9]]} · ${state[10]} BPM · Bar ${data.bar + 1}/8 · Beat ${1 + Math.floor(data.step / beat)}`,
-          );
-        else status(`${voices[state[8]]}   /   ${rhythms[state[9]]}   ·   ${state[10]} BPM`);
+        $("start").classList.toggle("pulse", !!data.light);
+        const bar = data.bar < 0 ? "Next bar" : `Bar ${data.bar + 1}/8`;
+        position = running ? ` · ${bar} · Beat ${1 + Math.floor(data.step / beat)}` : "";
+        showPosition();
       }
     };
     node.port.postMessage({ type: "load", wasm, master: Math.round(volume * 40.96) }, [wasm]);
@@ -109,7 +119,7 @@ function refresh() {
       : state[13]
         ? "ARP · Latched"
         : "ARP · Hold keys";
-  status(`${voices[state[8]]}   /   ${rhythms[state[9]]}   ·   ${state[10]} BPM`);
+  showPosition();
 }
 function set(id, value) {
   state[id] = value;
@@ -223,6 +233,8 @@ toggle("orchestra", "Sustain", 11, "black");
   fader(i < 4 ? "colour" : "mix", name, i),
 );
 selector("mode", ["1981", "Beach"], 18, 0);
+fader("live", "Expression", 23);
+fader("live", "Aux in", 24);
 $("mute").onclick = () => set(22, 1 - state[22]);
 
 function noteOff(source) {
@@ -256,6 +268,7 @@ $("power").onclick = async () => {
   await loading;
   if (context.state === "running") {
     silence();
+    input.stop();
     await context.suspend();
     $("power").setAttribute("aria-pressed", false);
     status("Audio paused · play to resume");
@@ -337,6 +350,8 @@ $("midi").onclick = async () => {
           const [s, a, b] = data;
           if (s >= 0xf0) return;
           if ((s & 240) === 192 && a < voices.length) set(8, a);
+          else if ((s & 240) === 176 && (a === 11 || a === 121))
+            set(23, a === 121 ? 100 : Math.round((b * 100) / 127));
           else if ((s & 240) === 176 && a >= 20 && a < 28) set(a - 20, Math.round((b * 100) / 127));
           else send({ midi: data });
         };

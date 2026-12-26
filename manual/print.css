@@ -1,0 +1,36 @@
+@page {
+  size: A4;
+  margin: 17mm 15mm;
+  @top-left { content: 'BEACH, 1981'; font: 900 10pt 'Avenir Next', sans-serif; letter-spacing: 1.7pt; color: #186d64; }
+  @top-right { content: 'PLAYER’S MANUAL    /    FM-1       +       WEB'; font: 700 8pt 'Avenir Next', sans-serif; letter-spacing: 1pt; color: #5e6259; }
+  @bottom-left { content: 'AUTOMATIC BASS CHORD SYSTEM'; font: 700 7.7pt 'Avenir Next', sans-serif; letter-spacing: 1.5pt; color: #627268; }
+  @bottom-right { content: counter(page, decimal-leading-zero) '    /    ' counter(pages, decimal-leading-zero); font: 700 9pt 'Avenir Next', sans-serif; color: #186d64; }
+}
+body { margin: 0; color: #252822; font: 10.1pt/1.27 'Helvetica Neue', Arial, sans-serif; }
+h1, h2, h3 { font: 700 23pt/1.1 'Avenir Next', sans-serif; margin: 0 0 8pt; color: #272720; letter-spacing: -.5pt; }
+h1, h2 { border-top: 5pt solid #1c736b; padding-top: 11pt; }
+h1 { font-size: 33pt; letter-spacing: -1.5pt; border-color: #dd9f2d; }
+h1 + p { font-size: 0; color: #176a61; }
+h1 + p strong { font-size: 12pt; }
+h1 + p a, h1 + p br { display: none; }
+h2 { break-before: page; }
+h3 { font-size: 14pt; margin: 10pt 0 4pt; color: #15685e; letter-spacing: -.2pt; }
+p, ul, ol, pre { margin: 5pt 0; }
+ol, ul { padding-left: 18pt; }
+li { margin: 3pt 0; }
+li::marker { font-weight: bold; color: #b3502c; }
+table { border-collapse: collapse; width: 100%; font-size: 9.6pt; line-height: 1.2; margin: 5pt 0 7pt; break-inside: avoid; }
+th, td { padding: 3pt 5pt; vertical-align: top; border-bottom: .65pt solid #cdcbc1; }
+th { font: 700 9.6pt/1.2 'Avenir Next', sans-serif; color: white; background: #246861; text-align: left; }
+tbody tr:nth-child(even) { background: #f5f1e8; }
+table:has(th:nth-child(6)) td { white-space: nowrap; }
+table:has(th:nth-child(2):last-child) td:first-child { width: 27%; }
+#compared-with-the-yamaha-ps-20 ~ table td:first-child { width: 42%; }
+#playing-in-a-browser ~ table:has(th:nth-child(3):last-child) td:first-child { width: 19%; }
+#playing-in-a-browser ~ table:has(th:nth-child(3):last-child) td:nth-child(2) { width: 42%; }
+a { color: #00645d; text-underline-offset: 1.4pt; }
+img { display: block; width: 90%; margin: 8pt auto 10pt; }
+code { font: 8.6pt/1.25 Menlo, monospace; background: #f5f1e8; }
+pre { padding: 4pt 8pt; background: #f5f1e8; border-left: 3pt solid #dd9f2d; white-space: pre-wrap; }
+#playing-in-a-browser ~ p { font-size: 9.6pt; }
+#compared-with-the-yamaha-ps-20 ~ p { font-size: 10pt; }

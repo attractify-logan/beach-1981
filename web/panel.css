@@ -210,6 +210,21 @@ fieldset > div {
   align-items: end;
   padding-bottom: 0.91cqw;
 }
+#start.pulse:after {
+  background: #f6381c;
+  box-shadow: 0 0 8px #fc4622;
+}
+#audio-in {
+  float: right;
+  border: 1px solid #ffffff50;
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+#audio-in[aria-pressed="true"] {
+  color: #242420;
+  background: #efb663;
+}
 .rocker:after {
   content: "";
   width: 72%;

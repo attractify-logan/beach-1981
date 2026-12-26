@@ -4,6 +4,7 @@ usb_manufacturer = "Beach 1981"
 usb_product = "Beach 1981 FM-1"
 usb_serial = true
 o2 = ["engine.c"]
+emu = ["midi"]
 # Use the framework's published reader dictionary until there is a public site.
 words = "../.base/template/words.tsv"
 tags = ["synth", "drum-machine", "arranger", "ambient"]

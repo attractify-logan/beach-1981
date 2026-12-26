@@ -2,7 +2,7 @@ BASE_REV := a40f9e8d9f907b8fb741e09f60bc1379c7a21ae1
 PY := .base/.venv/bin/python
 BUILD := $(PY) .base/tools/build.py app
 HOST := app/build/host
-.PHONY: all setup firmware host web test play
+.PHONY: all setup firmware host web test play manual
 all: test web firmware
 
 setup:
@@ -29,6 +29,13 @@ web: app/tables.h
 
 play: web
 	$(PY) -m http.server 1981 --bind 127.0.0.1 --directory app/build
+
+manual: manual/Beach-1981.pdf
+
+manual/Beach-1981.pdf: README.md manual/print.css manual/fm1.png manual/keyboard.png
+	@mkdir -p app/build
+	pandoc -f gfm -t html5 --syntax-highlighting=none $< -o app/build/manual.html
+	weasyprint -e utf-8 -u "$(CURDIR)/" -s manual/print.css app/build/manual.html $@
 
 test: host
 	$(HOST)/beach1981_host tests/panel.txt $(HOST)

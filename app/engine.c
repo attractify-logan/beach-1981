@@ -8,11 +8,11 @@
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 const uint8_t beach_min[PARAMS] = {[TEMPO] = 40};
-const uint8_t beach_max[PARAMS] = {100, 100, 100, 100, 100, 100, 100, 100, LAYER, 7, 220, 1,
-                                   2,   1,   1,   2,   1,   1,   1,   1,   1,     1, 1};
+const uint8_t beach_max[PARAMS] = {100, 100, 100, 100, 100, 100, 100, 100, LAYER, 7, 220, 1,  2,
+                                   1,   1,   2,   1,   1,   1,   1,   1,   1,     1, 100, 100};
 const uint8_t beach_pads[PERCUSSION] = {36, 38, 42, 64, 63, 60};
 volatile uint8_t beach[PARAMS];
-volatile int beach_step, beach_bar, beach_playing;
+volatile int beach_step, beach_bar, beach_playing, beach_light;
 volatile int beach_arp_note;
 
 // Envelope rates per sample; vibrato depth in fractions of nominal frequency.
@@ -66,8 +66,8 @@ static struct {
     Pipe picks[10];
     Drum drums[PERCUSSION];
     KeyArp keys;
-    uint32_t noise, lower, clock, arpIndex, next;
-    int chord[4], count, pedal, lastABC, lastStyle, changed, syncLatch;
+    uint32_t noise, lower, chordKeys, latchKeys, clock, standby, arpIndex, next;
+    int chord[4], count, pedal, lastABC, lastStyle, lastFill, syncLatch;
     float previous, hatFilter, brush1, brush2, vibrato, slow, wow, flutter, gain, tone;
     float damping[4];
     unsigned write, tap[4];
@@ -123,7 +123,7 @@ static float sample(Pipe *p, float vibe, float slow, float drift)
             p->level *= (p->type == 9 || (p->type <= STRINGS && beach[SUSTAIN])) ? .99993f : .9974f;
     } else {
         p->level += c->attack * (p->target - p->level);
-        p->target *= c->decay;
+        if (p->type != BASS_PIPE || beach_playing) p->target *= c->decay;
     }
     if (p->level < .000004f && (p->release == 1 || p->target < .000004f)) {
         p->wave = 0;
@@ -294,6 +294,24 @@ static const Pattern styles[] = {
      {"X..xX..xX..xX..x", 0, "XxxxXxxxXxxxXxxx", "....X.......X...", "..x....x..x....x", "x..x.x..x..x.x..",
       "x..xx..xx..xx..x", "..x..x..x.x..x.."}}};
 
+// One complete alternative percussion bar per style, in the same six lanes.
+// The two Latin turnarounds trade conga and bongo accents instead of a snare roll.
+static const char *const variations[][PERCUSSION] = {
+    {"X..xX..x", "X.x.xxXX"},
+    {"X.....x...x.", "..x..x..xxX.", "o...x...x..."},
+    {"X..x..x.X..x..X.", "X...x..x..x.xxxX", "o...x...x.x.x..."},
+    {"X.....x.X..x....", 0, "o.x.x.x.x.x.x.x.", "..x...X..x..x.x.", "X..xx..x..xx.x.x", ".x...x..X..x..X."},
+    {"X...X...X.x.X..x", "x...X..x..x.Xxxx", "o.x.x.o.x.o.x.x."},
+    {"X..x..x.X..x....", "x...X..x..x.Xxxx", "o.x.x.x.o.x.x..."},
+    {"X.x...X..x..", "x..X.x..xxxx", "o.x..xo..x.."},
+    {"X..x..x.X..x..x.", 0, "o.xxXxxxX.x.X.x.", "X...x..x..X.x.x.", "..x..xx..x.x.x.x", ".x.x..X.x..x..X."},
+};
+
+// Each digit triggers the corresponding note of the chord, from the bottom up.
+static const char *const multiBass[] = {"0...2...",         "0...2...1...",     "0..2..1.0..22...",
+                                        "0..2..1.0..2..1.", "0.2.0.1.0.2.1.2.", "0..2..1.0.2...2.",
+                                        "0..1..2..1.2",     "0..2..0.1..2..0."};
+
 int beach_steps(void) { return styles[beach[STYLE]].steps; }
 int beach_division(void) { return styles[beach[STYLE]].division; }
 
@@ -309,32 +327,29 @@ static void release_group(int first, int end)
         e.pipe[i].release = 1;
 }
 
+static void bass_note(int index)
+{
+    int pitch = e.chord[index % e.count];
+    sound(10, BASS_PIPE, 32 + (pitch + 4) % 12, .19f);
+}
+
 static void arrange(const Pattern *pattern)
 {
     int step = beach_step;
     if (!beach[RHYTHM_MUTE]) {
+        const char *const *rows = beach[FILL] && beach_bar == 7 ? variations[e.lastStyle] : pattern->row;
         for (int i = 0; i < PERCUSSION; i++) {
-            const char *row = pattern->row[i];
+            const char *row = rows[i];
             if (row && row[step] != '.') hit(i, row[step] == 'X' ? 1 : .72f, 1, row[step] == 'o');
-        }
-        if (beach[FILL] && beach_bar == 7) {
-            // A turnaround fitted to the metre; don't force a four-hit
-            // sixteenth-note roll over the last beat of a swing pattern.
-            int left = pattern->steps - step;
-            if (left <= pattern->division) {
-                static const int latin[] = {LOW, HIGH, BONGO, HIGH};
-                int drum = pattern->row[LOW] ? latin[left - 1] : left == 1 ? KICK : SNARE;
-                hit(drum, left == 1 ? 1 : .82f, 1, 0);
-            } else if (left == pattern->division * 2)
-                hit(HAT, .85f, 1, 1);
         }
     }
     if (!e.count) return;
     release_group(11, 15);
-    if (pattern->row[6][step] == 'x') {
-        int i = beach[MULTI] ? (step / pattern->division + beach_bar) % e.count : 0;
-        sound(10, BASS_PIPE, 32 + (e.chord[i] + 4) % 12, .19f);
-    }
+    if (beach[MULTI]) {
+        char note = multiBass[e.lastStyle][step];
+        if (note != '.') bass_note(note - '0');
+    } else if (pattern->row[6][step] == 'x')
+        bass_note(0);
     if (pattern->row[7][step] == 'x') organ_chord();
     int arp = beach[ARP];
     if (arp && (pattern->division == 3 ? step % 3 != 1 : !(step % 2))) {
@@ -349,11 +364,9 @@ static void arrange(const Pattern *pattern)
 static void update_chord(void)
 {
     int mode = beach[ABC];
-    if (mode != e.lastABC) {
-        e.count = 0;
-        e.lastABC = mode;
-        e.changed = 1;
-    }
+    int changed = mode != e.lastABC;
+    if (changed || !beach[MEMORY]) e.latchKeys = e.lower;
+    e.lastABC = mode;
     if (!beach[SYNC])
         e.syncLatch = 0;
     else if (e.keys.enabled ? e.keys.down : e.lower != 0)
@@ -361,27 +374,35 @@ static void update_chord(void)
     else if (!beach[RUN] && !beach[MEMORY])
         e.syncLatch = 0;
     int play = beach[SYNC] ? e.syncLatch : beach[RUN];
-    if (play != beach_playing || e.lastStyle != beach[STYLE]) {
+    int restart = play != beach_playing || e.lastStyle != beach[STYLE];
+    if (restart) {
         beach_playing = play;
         e.lastStyle = beach[STYLE];
         beach_step = -1;
         beach_bar = e.arpIndex = 0;
         e.clock = TICK;
-        e.changed = 1;
     }
-    if (!e.lower && (!beach[MEMORY] || !play) && e.count) e.changed = 1;
-    if (!e.changed) return;
-    e.changed = 0;
-    if (!e.lower && play && beach[MEMORY] && mode) return;
+    // An enable in the second half counts the *following* bar as one.
+    // -1 is the remainder before that downbeat; never play a fill there.
+    if (play && !restart && beach[FILL] && !e.lastFill)
+        beach_bar = beach_step >= styles[e.lastStyle].steps / 2 ? -1 : 0;
+    if (!beach[FILL] && beach_bar < 0) beach_bar = 0;
+    e.lastFill = beach[FILL];
+
+    // Keep the entire voicing through staggered key-ups. A fresh key-down
+    // invalidates the latch, as does switching mode or releasing Memory.
+    uint32_t keys = mode ? e.latchKeys : 0;
+    if (!changed && !restart && keys == e.chordKeys) return;
+    e.chordKeys = keys;
     e.count = 0;
     release_group(10, 16);
-    if (!mode || !e.lower) return;
+    if (!keys) return;
     if (mode == 1) {
         int root = 18, minor = 0, seventh = 0;
-        while (!(e.lower & (1u << root)))
+        while (!(keys & (1u << root)))
             root--;
         for (int i = 0; i < root; i++)
-            if (e.lower & (1u << i)) {
+            if (keys & (1u << i)) {
                 if (0x54au & (1u << (i % 12)))
                     minor = 1;
                 else
@@ -394,9 +415,12 @@ static void update_chord(void)
         e.count = 3 + seventh;
     } else {
         for (int i = 0; i < 19 && e.count < 4; i++)
-            if (e.lower & (1u << i)) e.chord[e.count++] = 48 + i;
+            if (keys & (1u << i)) e.chord[e.count++] = 48 + i;
     }
-    if (!play) organ_chord();
+    if (!play) {
+        bass_note(0);
+        organ_chord();
+    }
 }
 
 void beach_panic(void)
@@ -407,7 +431,7 @@ void beach_panic(void)
     for (unsigned i = 0; i < COUNT(room); i++)
         for (unsigned j = 0; j < COUNT(room[i]); j++)
             room[i][j] = 0;
-    beach[RUN] = beach[SYNC] = beach_playing = beach_bar = 0;
+    beach[RUN] = beach[SYNC] = beach_playing = beach_bar = beach_light = 0;
     beach_step = beach_arp_note = -1;
 }
 
@@ -417,6 +441,10 @@ void beach_init(void)
                                              0,  0,  0,  0,  0,  0,  0,  0,  0, 0};
     for (int i = 0; i < PARAMS; i++)
         beach[i] = defaults[i];
+    beach[EXPRESSION] = 100;
+#ifndef PLAT_WEB
+    beach[AUX] = 100; // Keep normal FM-1 USB monitoring. Browser inputs start silent.
+#endif
     beach_panic();
 }
 
@@ -514,6 +542,8 @@ void beach_midi(int status, int note, int velocity)
     int cmd = status & 0xf0;
     if (cmd == 0xb0) {
         if (note == 120 || note == 123) beach_panic();
+        if (note == 11) beach[EXPRESSION] = (velocity * 100 + 63) / 127;
+        if (note == 121) beach[EXPRESSION] = 100;
         if (note >= 20 && note <= 27) beach[note - 20] = (velocity * 100 + 63) / 127;
         if (note == 64) {
             e.pedal = velocity >= 64;
@@ -544,8 +574,10 @@ void beach_midi(int status, int note, int velocity)
             e.lower |= bit;
         else
             e.lower &= ~bit;
-        e.changed = 1;
-        if (on && beach[ABC]) return;
+        if (on && beach[ABC]) {
+            e.latchKeys = e.lower;
+            return;
+        }
     }
     if (e.keys.enabled) return;
     if (!on) {
@@ -619,7 +651,17 @@ void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
     float drift = wet * beach[DRIFT], bloom = wet * beach[BLOOM], space = wet * beach[SPACE];
     float drums = .0026f * beach[DRUMS], bass = .01f * beach[BASS];
     float chords = .01f * beach[CHORD], arp = .01f * beach[HARP];
-    float target = gain * (8300000.f / 4096);
+    float target = gain * (8300000.f / 4096) * (.01f * beach[EXPRESSION]);
+    // The standby lamp is clocked in samples like the arranger. It never
+    // advances the pattern, so the first played key always starts beat one.
+    if (!beach_playing && beach[SYNC]) {
+        beach_light = e.standby < TICK / 5;
+        e.standby += tempo * n;
+        if (e.standby >= TICK) e.standby -= TICK;
+    } else {
+        e.standby = 0;
+        beach_light = beach_playing && beach_step == 0;
+    }
     for (uint32_t j = 0; j < n; j++) {
         if (beach_playing) {
             if (e.clock >= TICK) {
@@ -628,6 +670,7 @@ void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
                     beach_step = 0;
                     beach_bar = (beach_bar + 1) % 8;
                 }
+                beach_light = beach_step == 0;
                 arrange(pattern);
             }
             e.clock += tick;

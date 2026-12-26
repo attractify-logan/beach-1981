@@ -31,9 +31,7 @@ def render(directory):
         record(f'beat{i}', 'tap PLAY', 'wait 1400')
         commands.extend(['spin ALGO 1', 'wait 30'])
     commands.extend(['spin ALGO 5', 'spin SELECT 100', 'wait 30'])
-    record('plain', 'tap PLAY', 'wait 8800')
     commands.extend(['press SEQ', 'wait 600', 'release SEQ'])
-    record('fill', 'tap PLAY', 'wait 8800')
     commands.append('tap SEQ')
     record('mute', 'tap PLAY', 'wait 8900', 'midi 99 24 7F', 'wait 450', 'tap SEQ', 'wait 900')
     commands.extend(['tap SEL', 'tap ARP', 'tap SEQ'])
@@ -56,6 +54,36 @@ def render(directory):
     record('withClock', 'tap PLAY', *held_key)
     record('switch', 'midi C0 00 00', 'midi 90 43 70', 'wait 200', 'tap ARP', 'tap ARP',
            'wait 400', 'midi 80 43 00', 'wait 300')
+    # Dry, muted rhythm. Isolate the bass, then check a held chord independently.
+    commands.extend(['tap SEL', 'midi B0 19 00', 'midi B0 1A 7F'])
+    record('steady', 'midi 90 30 70', 'wait 1400', 'midi 80 30 00', 'wait 380')
+    commands.append('tap GLO')
+    record('remember', 'midi 90 30 70', 'wait 100', 'midi 80 30 00', 'wait 500',
+           'tap PLAY', 'wait 600', 'tap PLAY', 'wait 700', 'tap GLO', 'wait 350')
+    commands.extend(['tap SEL', 'tap GLO', 'midi B0 19 7F', 'midi B0 1A 00'])
+    record('heldChord', 'midi 90 30 70', 'midi 90 34 70', 'wait 240',
+           'midi 80 34 00', 'wait 100', 'midi 80 30 00', 'wait 600',
+           'midi 90 32 70', 'wait 200', 'midi 80 32 00', 'wait 320', 'tap GLO', 'wait 350')
+    commands.extend(['midi B0 19 00', 'midi B0 1A 7F', 'spin ALGO 3'])
+    # F2, A2, C3: keep all three notes below the split at G3.
+    march = ('midi 90 29 70', 'midi 90 2D 70', 'midi 90 30 70', 'tap PLAY', 'wait 900')
+    record('root', *march)
+    commands.extend(['tap EDIT', 'tap EDIT', 'spin K3 1', 'wait 40'])
+    record('multi', *march)
+    commands.extend(['tap SEL', 'tap SEQ'])
+    record('expression', 'midi 90 3C 70', 'wait 300', 'midi B0 0B 40', 'wait 300',
+           'midi B0 0B 00', 'wait 300', 'midi B0 0B 7F', 'wait 300')
+    # Replay our isolated organ recording through the USB monitor. Channel 10
+    # and the synth are silent; the recording tap must not feed back the input.
+    record('aux', 'midi B0 0B 00', 'usb_rec return.wav', 'usb_play voice0.wav', 'wait 150',
+           'tap EDIT', 'tap EDIT', 'tap EDIT', 'spin K2 -50', 'wait 240', 'usb_play off', 'usb_recstop')
+    commands.extend(['midi B0 0B 7F', 'spin SELECT 100', 'wait 30'])
+    for i, beats in enumerate([2, 3, 4, 4, 4, 4, 4, 4]):
+        length = round(8 * beats * 60000 / 220)
+        record(f'normal{i}', 'tap PLAY', f'wait {length}')
+        commands.extend(['press SEQ', 'wait 550', 'release SEQ'])
+        record(f'variation{i}', 'tap PLAY', f'wait {length}')
+        commands.extend(['press SEQ', 'wait 550', 'release SEQ', 'spin ALGO 1', 'wait 30'])
     script = directory/'audio.txt'
     script.write_text('\n'.join(commands)+'\n')
     run([sys.argv[1],script,directory], check=True)
@@ -95,8 +123,10 @@ def check(directory):
         window = modes[i:i+8000]
         assert max(map(abs, window)) > 350
         assert (window[::2] != window[1::2]) == stereo
-    plain, fill = audio('plain'), audio('fill')
-    # The last two beats of the eighth Rock bar at 220 bpm are varied.
+    def from_downbeat(samples):
+        # PLAY can arrive one 128-frame host render after the recorder opens.
+        first = next(i for i, value in enumerate(samples) if value)
+        return samples[first // 256 * 256:]
     def energy(s, sec):
         i = int(sec * 88200)
         return sum(map(abs,s[i:i+8000]))
@@ -120,8 +150,31 @@ def check(directory):
     assert energy(intro,1.6) > 100 * energy(intro,1.96)
     wash = audio('room5')
     assert energy(wash,.25) > 2 * energy(wash,0)
-    assert abs(energy(plain,4)-energy(fill,4)) < 500000
-    assert energy(fill,8.60) > energy(plain,8.60)
+    for i, beats in enumerate([2, 3, 4, 4, 4, 4, 4, 4]):
+        a, b = (from_downbeat(audio(f'{kind}{i}')) for kind in ('normal', 'variation'))
+        eighth = int(7 * beats * 60 / 220 * 44100) * 2
+        assert a[:eighth] == b[:eighth], f'early variation {i}'
+        assert a[eighth:eighth+8000] != b[eighth:eighth+8000], f'unchanged downbeat {i}'
+        end = int(8 * beats * 60 / 220 * 44100) * 2
+        assert a[end-8000:end] != b[end-8000:end], f'unchanged ending {i}'
+    steady = audio('steady')
+    assert energy(steady,1.22) > .75 * energy(steady,.15) > 50000
+    assert energy(steady,1.6) < 500
+    memory = audio('remember')
+    assert min(energy(memory,t) for t in (.38, .7, 1.85)) > 50000
+    assert energy(memory,2.28) < 500
+    chord = audio('heldChord')
+    assert partial(chord,329.63,.6) > 5 * partial(chord,329.63,1.25)
+    assert energy(chord,1.25) > 50000 and energy(chord,1.65) < 500
+    assert partial(audio('multi'),65.4,.71) > 5 * partial(audio('root'),65.4,.71)
+    expression = audio('expression')
+    full = energy(expression,.16)
+    assert .44 < energy(expression,.44)/full < .56 and energy(expression,.74) < 500
+    assert energy(expression,1.06) > .9 * full
+    aux = audio('aux')
+    assert energy(aux,.06) > 50000 and energy(aux,.48) == 0
+    with wave.open(str(directory/'return.wav')) as w:
+        assert w.getnframes() > 20000 and not any(w.readframes(w.getnframes())), 'USB input fed back to host'
     assert energy(audio('bass'),.85) < 2000
     assert energy(audio('fingered'),1.05) > 100000
     fx = audio('ambience')
