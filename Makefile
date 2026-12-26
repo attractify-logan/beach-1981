@@ -26,6 +26,7 @@ host: app/tables.h
 web: app/tables.h
 	$(BUILD) --web
 	cp web/* app/build/
+	cp -R app/web/words app/build/
 
 play: web
 	$(PY) -m http.server 1981 --bind 127.0.0.1 --directory app/build
