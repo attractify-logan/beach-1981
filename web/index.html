@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beach 1981 · Portable Orchestra</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>BEACH 1981 &nbsp; / &nbsp; FM-1</span
+        ><span id="status" role="status">Play a key to start audio</span><a href="emu/">FM-1 simulator ↗</a>
+      </header>
+      <div class="scroll">
+        <div class="case">
+          <div class="slot"></div>
+          <section id="console" aria-label="Instrument panel">
+            <div class="fader" id="master"></div>
+            <fieldset class="blue">
+              <legend>Automatic Bass Chord</legend>
+              <div id="auto"></div>
+            </fieldset>
+            <fieldset class="blue">
+              <legend>Arpeggio</legend>
+              <div id="harp"></div>
+            </fieldset>
+            <fieldset class="gold">
+              <legend>Auto Rhythm</legend>
+              <div id="rhythm"></div>
+            </fieldset>
+            <fieldset class="jade">
+              <legend>Orchestra</legend>
+              <div id="orchestra"></div>
+            </fieldset>
+            <div class="brand">
+              <strong>BEACH <i>1981</i></strong
+              ><small>Automatic Bass Chord System</small>
+              <div class="stripes"></div>
+              <button id="power" aria-pressed="false">Power</button>
+            </div>
+          </section>
+          <section class="deck">
+            <div class="speaker"></div>
+            <div id="keys" aria-label="Keyboard, C2 to C6"></div>
+          </section>
+          <div class="lip">BEACH</div>
+        </div>
+      </div>
+      <section class="sounds" aria-label="Lazuli sounds">
+        <strong>Lazuli</strong>
+        <button id="intro" title="Load Pluck and PS-20 drums with a close, dry mix">Load intro</button>
+        <div id="patches"></div>
+        <span>Kit</span>
+        <div id="kits"></div>
+        <button id="mute" aria-pressed="false">Mute rhythm</button>
+        <span id="arpMode"></span>
+      </section>
+      <section class="expansion">
+        <div class="part">
+          <h2>Percussion <small>1 &nbsp; 4 &nbsp; 8 &nbsp; 9 &nbsp; 0 &nbsp; −</small></h2>
+          <div id="pads"></div>
+        </div>
+        <div class="part">
+          <h2>Colour <span id="mode" role="group" aria-label="Sound mode"></span></h2>
+          <div id="colour"></div>
+        </div>
+        <div class="part">
+          <h2>Balance</h2>
+          <div id="mix"></div>
+        </div>
+      </section>
+      <footer>
+        <div>
+          <kbd>Z</kbd>–<kbd>M</kbd> &nbsp; <kbd>Q</kbd>–<kbd>U</kbd> &nbsp; Play &nbsp; · &nbsp;
+          <kbd>Space</kbd> Rhythm &nbsp; · &nbsp; <kbd>Esc</kbd> Silence
+        </div>
+        <div><button id="midi">Connect MIDI</button><button id="guide">Controls</button></div>
+      </footer>
+      <dialog>
+        <button id="close">Close</button>
+        <h1>Beach 1981</h1>
+        <p>
+          Choose either name above a rocker, or press the red bank switch to change rows. Drag across the keys
+          or use a MIDI keyboard. Play C3–B3 with Z S X D C V G B H N J M and C4–C5 with Q 2 W 3 E R 5 T 6 Y 7
+          U I. Use 1, 4, 8, 9, 0 and minus for drums.
+        </p>
+        <p>
+          <b>Sound mode.</b> 1981 is the dry mono instrument, including each voice’s own modulation. Beach
+          adds Tone, Drift, Bloom (stereo chorus), saturation and Space (reverb). Switch modes with FX on the
+          FM-1, even mid-note. Colour edits are remembered while bypassed.
+        </p>
+        <p>
+          <b>Load intro.</b> Hold HOME and tap FX on the FM-1. This stops playback, selects Pluck and PS-20
+          percussion, and sets a light chorus with very little reverb. Play the keys and pads yourself, or
+          press Start for the selected rhythm. Your tempo stays unchanged.
+        </p>
+        <p>
+          <b>Standalone arpeggiator.</b> Leave Single and Fingered off. Choose Up or Up/down and hold notes
+          anywhere. The selected voice plays eighth notes at the current tempo, without Start. Memory latches
+          the notes until you play a new group or turn Memory off. Synchro starts the rhythm from any key in
+          this mode. Mute rhythm keeps the clock, bass, chords, arpeggio and manual pads active while
+          silencing automatic drums and fills.
+        </p>
+        <p>
+          <b>Accompaniment.</b> Single or Fingered reserves C2–F♯3. In Single, play the root, adding a lower
+          black key for minor, white for seventh, or both. Fingered plays up to four notes as held. Start runs
+          the rhythm; Synchro waits for a lower key. Memory holds a chord, Multi changes the bass, and
+          Variation adds an eighth-bar fill. The two arpeggios follow the chord while the rhythm runs.
+        </p>
+        <p>
+          <b>FM-1.</b> PRESET selects a voice, ALGO a rhythm, SELECT the tempo. PLAY starts/stops, REC toggles
+          six repeating drum pads, HOME silences. For a quick hit, hold REC, play a pad and release REC to
+          return to the keys. The pads and intro open the Mix page with drums on knob 1. Turn PRESET past
+          Vibraphone for the three Lazuli sounds. While the pads are on, PRESET switches between PS-20 and
+          Room. Both kits also play the rhythms. FX switches 1981 / Beach, ENV sustain, SEL chord mode, GLO
+          memory, ARP cycles Off / Up / Up-down, LFO arms sync. Tap SEQ for rhythm mute (lit when muted); hold
+          it for half a second to toggle the 8-bar variation. With accompaniment or sync, the first 12 keys
+          control the lower register unless using standalone ARP. EDIT cycles the four knobs through Colour,
+          Balance and chord controls (mode, memory, multi bass, arpeggio). SAVE stores the panel on the FM-1.
+        </p>
+        <p>
+          <b>MIDI.</b> Channel 10: kick 36, snare 38, closed/open hat 42/46, low conga 64, high conga 63,
+          bongo 60. Other channels: notes, sustain pedal, program 0–12, CC 20–27 for Colour and Balance. Room
+          uses the same six notes for puff, snare, hat, tom, clap and wash.
+        </p>
+        <p>
+          Synthesized, not sampled. Nine orchestra voices were tuned against isolated notes from
+          <a href="https://op1.fun/users/yung5s/packs/yamaha-ps-20" target="_blank" rel="noopener"
+            >Yung5s’ PS-20 pack</a
+          >. Piano and the drum filters are estimates informed by the
+          <a
+            href="https://synthxl.com/wp-content/uploads/2024/10/Yamaha-PS-20-Service-Manual.pdf"
+            target="_blank"
+            rel="noopener"
+            >Yamaha service manual</a
+          >. Drum tuning also uses the published waveform and spectrum displays for
+          <a href="https://freesound.org/people/trivorak/packs/13838/" target="_blank" rel="noopener"
+            >trivorak’s PS-20 pack</a
+          >
+          (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a
+          >). The rhythms are original approximations.
+        </p>
+      </dialog>
+    </main>
+  </body>
+</html>

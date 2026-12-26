@@ -1,0 +1,35 @@
+BASE_REV := a40f9e8d9f907b8fb741e09f60bc1379c7a21ae1
+PY := .base/.venv/bin/python
+BUILD := $(PY) .base/tools/build.py app
+HOST := app/build/host
+.PHONY: all setup firmware host web test play
+all: test web firmware
+
+setup:
+	@test -d .base || (git clone --no-checkout https://github.com/charlesvestal/fm1-base.git .base && git -C .base checkout --detach $(BASE_REV))
+	@test "$$(git -C .base rev-parse HEAD)" = "$(BASE_REV)"
+	git -C .base submodule update --init --recursive
+	.base/tools/setup_toolchain.sh --only jieli,ac79-sdk,python,zig,fm1-reader
+
+app/tables.h: waves.py
+	$(PY) waves.py > $@.new && mv $@.new $@
+
+firmware: app/tables.h
+	$(BUILD)
+
+ifeq ($(shell uname -s),Darwin)
+host: export SDKROOT := $(shell xcrun --sdk macosx --show-sdk-path)
+endif
+host: app/tables.h
+	$(BUILD) --host
+
+web: app/tables.h
+	$(BUILD) --web
+	cp web/* app/build/
+
+play: web
+	$(PY) -m http.server 1981 --bind 127.0.0.1 --directory app/build
+
+test: host
+	$(HOST)/beach1981_host tests/panel.txt $(HOST)
+	$(PY) tests/audio.py $(HOST)/beach1981_host

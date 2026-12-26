@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "beach1981",
+  "name": "Beach 1981",
+  "tagline": "A portable orchestra, summer 1981",
+  "description": "Ten PS-20-inspired voices plus pulse pluck, octave strings and a layered patch. Two six-pad drum kits, eight rhythms, automatic bass chords, arpeggios and stereo effects.",
+  "tags": ["synth", "drum-machine", "arranger", "ambient"],
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "screen-reader"]
+  },
+  "credits": "Built with fm1-base and felucca-bsp."
+}

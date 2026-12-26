@@ -1,0 +1,7 @@
+CompileFlags:
+  Add: [-I../.base/include, -I../.base/lib, -I../.base/device, -Ibuild/gen, -DPLAT_HOST, -std=gnu99]
+---
+If:
+  PathMatch: app/app.c
+CompileFlags:
+  Add: [-include, stdlib.h, -include, string.h, -include, app.h, -include, gfx.c, -include, announce.c]

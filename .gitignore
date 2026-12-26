@@ -1,0 +1,5 @@
+.base/
+app/build/
+app/tables.h*
+app/web/words/
+.DS_Store

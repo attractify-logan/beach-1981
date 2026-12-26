@@ -1,0 +1,247 @@
+wait 600
+expect param18 0
+shot dry.png
+tap FX
+wait 1200
+expect param18 1
+shot beach.png
+key 7 down
+wait 60
+expect_out USB 90 3C 6E
+tap OCT+
+tap REC
+key 7 up
+wait 30
+expect_out USB 80 3C 00
+key 0 down
+wait 25
+expect_out USB 99 24 6E
+key 0 up
+tap REC
+spin PRESET 4
+spin ALGO -4
+spin SELECT 126
+wait 50
+expect param8 9
+expect param9 1
+expect param10 220
+tap SAVE
+wait 50
+expect store_writes 1
+reboot
+wait 600
+expect param8 9
+expect param18 1
+expect octave 1
+expect param9 1
+expect running 0
+tap SEL
+tap LFO
+midi TRS 90 41 64
+wait 25
+expect running 0
+midi TRS 90 30 64
+wait 25
+expect running 1
+midi TRS 80 30 00
+wait 25
+expect running 0
+tap GLO
+key 3 down
+wait 50
+key 3 up
+wait 50
+expect running 1
+tap ARP
+press SEQ
+wait 600
+release SEQ
+expect param16 1
+expect param22 0
+wait 1240
+shot accompaniment.png
+tap HOME
+wait 60
+expect running 0
+expect step -1
+spin PRESET 3
+wait 1200
+expect param8 12
+shot layer.png
+tap REC
+spin PRESET 1
+wait 1200
+expect param21 1
+expect param8 12
+shot room.png
+tap REC
+tap SAVE
+reboot
+wait 600
+expect param8 12
+expect param21 1
+turn PRESET 1
+expect param8 0
+tap PLAY
+tap REC
+press HOME
+tap FX
+release HOME
+wait 60
+expect running 0
+expect param8 10
+expect param21 0
+expect param19 0
+expect param12 0
+expect param15 0
+expect param3 <10
+expect param9 1
+expect param10 220
+shot intro.png
+tap SAVE
+reboot
+wait 600
+expect param8 10
+expect param21 0
+expect running 0
+# Standalone, 120 BPM, full physical keyboard at octave +1.
+spin SELECT -100
+tap ARP
+key 0 down
+key 26 down
+wait 50
+expect running 0
+expect arp_note 65
+wait 250
+expect arp_note 91
+wait 250
+expect arp_note 65
+key 0 up
+key 26 up
+wait 50
+expect arp_note -1
+# Up-down: no doubled endpoints. Both USB and TRS contribute.
+tap ARP
+midi USB 90 00 60
+midi TRS 90 7F 60
+midi USB 90 45 60
+wait 50
+expect arp_note 0
+wait 250
+expect arp_note 69
+wait 250
+expect arp_note 127
+wait 250
+expect arp_note 69
+wait 250
+expect arp_note 0
+midi USB 80 00 00
+midi USB 80 45 00
+midi TRS 80 7F 00
+wait 50
+expect arp_note -1
+# Single-key repeat, latch replacement, and disarm without hanging notes.
+tap GLO
+key 7 down
+wait 40
+key 7 up
+wait 250
+expect arp_note 72
+key 13 down
+wait 40
+key 13 up
+wait 250
+expect arp_note 78
+tap GLO
+wait 30
+expect arp_note -1
+midi B0 40 7F
+key 7 down
+wait 40
+key 7 up
+wait 250
+expect arp_note 72
+midi B0 40 00
+wait 40
+expect arp_note -1
+tap ARP
+key 0 down
+wait 40
+tap ARP
+wait 30
+expect arp_note 65
+tap SEQ
+expect param22 1
+expect param16 0
+tap PLAY
+wait 1300
+expect running 1
+expect step >8
+shot standalone.png
+tap SEQ
+expect param22 0
+expect step >8
+key 0 up
+tap SEQ
+tap SAVE
+reboot
+wait 600
+expect param22 1
+expect param15 1
+expect running 0
+expect arp_note -1
+tap LFO
+key 26 down
+wait 50
+expect running 1
+expect arp_note 91
+key 26 up
+wait 50
+expect running 0
+expect arp_note -1
+# Single press stops a clock started by Synchro, even with latched keys.
+tap GLO
+key 0 down
+wait 80
+key 0 up
+wait 120
+expect running 1
+tap PLAY
+expect running 0
+expect param17 0
+expect param20 0
+tap HOME
+press HOME
+tap FX
+release HOME
+spin K1 1
+wait 50
+expect param4 50
+press REC
+wait 40
+key 1 down
+wait 60
+expect_out USB 99 26 6E
+shot quickpad.png
+release REC
+wait 40
+expect param19 0
+key 1 up
+wait 50
+expect_out USB 89 26 00
+key 1 down
+wait 40
+expect_out USB 90 42 6E
+key 1 up
+# March has a two-beat bar at 120 BPM; swing has triplet subdivisions.
+spin ALGO -1
+tap PLAY
+wait 1010
+expect bar 1
+expect step 0
+spin ALGO 6
+wait 550
+expect bar 0
+expect step 3
+tap PLAY
+expect running 0
