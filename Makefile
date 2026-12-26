@@ -33,10 +33,10 @@ play: web
 
 manual: manual/Beach-1981.pdf
 
-manual/Beach-1981.pdf: README.md manual/print.css manual/fm1.png manual/keyboard.png
+manual/Beach-1981.pdf: manual/README.md manual/print.css manual/fm1.png manual/keyboard.png
 	@mkdir -p app/build
 	pandoc -f gfm -t html5 --syntax-highlighting=none $< -o app/build/manual.html
-	weasyprint -e utf-8 -u "$(CURDIR)/" -s manual/print.css app/build/manual.html $@
+	weasyprint -e utf-8 -u "$(CURDIR)/manual/" -s manual/print.css app/build/manual.html $@
 
 test: host
 	$(HOST)/beach1981_host tests/panel.txt $(HOST)
