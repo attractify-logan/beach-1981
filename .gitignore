@@ -1,5 +1,6 @@
 .base/
 app/build/
 app/tables.h*
+app/splash.h*
 app/web/words/
 .DS_Store

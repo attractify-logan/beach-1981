@@ -67,6 +67,12 @@ make all
 
 This runs the tests and builds `app/build/beach1981.fwsc`. Follow the [USB installation and identity checks](manual/README.md#build-and-install-on-the-fm-1) before flashing. For the browser instruments alone, use `make play` instead of `make all` after setup.
 
+## Let me hear it
+
+If you use Beach, 1981 in your band, I’d love to hear it. [Share a link to a recording](https://github.com/attractify-logan/beach-1981/issues/new?title=Made%20with%20Beach%2C%201981%3A%20) and tell me where to listen for the FM-1. A phone clip from rehearsal is just as welcome as a finished record.
+
+Want to help tune a voice, fix a bug or add a feature? The [contribution guide](CONTRIBUTING.md) covers listening comparisons, local builds and pull requests.
+
 ## Where the sounds come from
 
 The voices start with layers of square waves. Each register contributes a different octave, and the filter shapes the mix into an organ, an oboe or a string sound. Nine voices were tuned against isolated PS-20 notes. The percussion is synthesized too. There are no Yamaha samples or song recordings in the firmware.

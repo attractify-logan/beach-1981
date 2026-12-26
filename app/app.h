@@ -1,14 +1,17 @@
 #pragma once
 #include "plat.h"
 
-#define APP_NAME "BEACH 1981"
-#define APP_SPLASH_RGB RGB(235, 181, 63)
+#define APP_NAME "BEACH, 1981"
+#ifndef PLAT_HOST
+#define APP_SPLASH
+#endif
 #define APP_BLOCK 128u
 #define APP_HOST_EXPECT
 
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
 
+void app_splash(void);
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 void app_panic(void);

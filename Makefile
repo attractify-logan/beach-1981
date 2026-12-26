@@ -14,17 +14,25 @@ setup:
 app/tables.h: waves.py
 	$(PY) waves.py > $@.new && mv $@.new $@
 
-firmware: app/tables.h
+app/splash.h: splash.py app/lights.png app/splash.png
+	$(PY) splash.py > $@.new && mv $@.new $@
+
+firmware host web: app/tables.h app/splash.h
+
+firmware:
 	$(BUILD)
 
 ifeq ($(shell uname -s),Darwin)
 host: export SDKROOT := $(shell xcrun --sdk macosx --show-sdk-path)
 endif
-host: app/tables.h
+host:
 	$(BUILD) --host
 
-web: app/tables.h
+web:
 	$(BUILD) --web
+	# fm1-base uses the package name, not the display title, in the emulator page.
+	sed 's/Beach1981/Beach, 1981/g' app/build/emu/index.html > app/build/emu/index.html.new
+	mv app/build/emu/index.html.new app/build/emu/index.html
 	cp web/* app/build/
 	cp -R app/web/words app/build/
 

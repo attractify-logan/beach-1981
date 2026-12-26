@@ -1,5 +1,6 @@
 // Included by fm1-base's device and host unity builds, after the canvas and MIDI drivers.
 #include "engine.h"
+#include "splash.h"
 
 static const char *const voices[] = {"ORGAN 1", "TRUMPET", "CLARINET", "PIANO",       "ACCORDION",
                                      "ORGAN 2", "STRING",  "OBOE",     "HARPSICHORD", "VIBRAPHONE",
@@ -28,7 +29,8 @@ typedef struct {
     uint8_t drumFlags; // bit 0: Room kit; bit 1: rhythm mute
 } Registration;
 static struct {
-    uint32_t buttons, keys, until, seqStart, arpKey;
+    uint32_t buttons, keys, until, seqStart, arpKey, started;
+    uint8_t splash;
     int longSeq, recFromKeys, recHit, returnPage;
     uint8_t notes[NKEYS], drums[NKEYS];
     int octave, page, dirty, draw, lastStep, lastLight, lastBar;
@@ -45,7 +47,7 @@ void app_panic(void) { silence = 1; }
 void app_init(void)
 {
     incoming = outgoing = silence = 0;
-    beach_ui = (__typeof__(beach_ui)){.draw = 1};
+    beach_ui = (__typeof__(beach_ui)){.draw = 1, .splash = 1, .started = plat_ms()};
     beach_init();
     Registration r;
     if (plat_store_load(OBJ_SETTINGS, &r, sizeof r) != (int)sizeof r || r.magic != 0x42438102u || r.octave < -2 ||
@@ -97,6 +99,7 @@ void app_say(const char *a, const char *b)
         }
         beach_ui.msg[j][i] = 0;
     }
+    beach_ui.splash = 0;
     beach_ui.until = plat_ms() + 1150;
     beach_ui.draw = 1;
     if (ann_on()) ann_say(beach_ui.msg[0], 0, ANN_NOW);
@@ -214,6 +217,7 @@ static void panel_input(void)
 {
     uint32_t buttons = plat_buttons(), keys = plat_keys();
     uint32_t pressed = buttons & ~beach_ui.buttons;
+    if (pressed || keys) beach_ui.splash = 0;
     const uint32_t intro = (1u << B_HOME) | (1u << B_FX);
     if ((buttons & intro) == intro && (pressed & intro)) {
         intro_sound();
@@ -294,6 +298,26 @@ static void panel_input(void)
 #define C_SUN RGB(238, 174, 49)
 #define C_WAVE RGB(58, 100, 147)
 #define C_PUNCH RGB(196, 63, 37)
+
+// Two transfers fit the existing strip canvas. Each byte is a run of 1–16 pixels.
+static void draw_cover(const uint8_t *runs, const uint16_t *colours)
+{
+    for (int top = 0; top < 240; top += 120) {
+        cv_begin(240, 120, colours[0]);
+        for (int y = 0; y < 120; y++) {
+            int x = 0;
+            while (x < 240) {
+                uint8_t run = *runs++;
+                int width = (run >> 4) + 1;
+                if (run & 15) cv_rect(x, y, width, 1, colours[run & 15]);
+                x += width;
+            }
+        }
+        cv_blit(0, top);
+    }
+}
+
+void app_splash(void) { draw_cover(lights_runs, lights_colours); }
 
 static void rockers(int x, int y, int count, int selected, uint16_t colour)
 {
@@ -410,12 +434,31 @@ static void beach_draw(void)
     cv_blit(0, 130);
 }
 
-void app_ui_init(void) { beach_ui.draw = 1; }
+void app_ui_init(void)
+{
+#ifdef PLAT_HOST
+    // The simulator clears its framebuffer after app_init, unlike the device.
+    app_splash();
+#endif
+    beach_ui.draw = 1;
+}
 void app_input_only(void) { panel_input(); }
 void app_frame(void)
 {
     panel_input();
     ann_tick(plat_ms());
+    if (beach_ui.splash) {
+        uint32_t elapsed = plat_ms() - beach_ui.started;
+        if (elapsed < 600) return;
+        if (elapsed < 1450) {
+            if (beach_ui.splash == 1) {
+                draw_cover(splash_runs, splash_colours);
+                beach_ui.splash = 2;
+            }
+            return;
+        }
+        beach_ui.splash = 0;
+    }
     if (beach_ui.until && (int32_t)(plat_ms() - beach_ui.until) >= 0) {
         beach_ui.until = 0;
         beach_ui.draw = 1;
