@@ -30,7 +30,7 @@ typedef struct {
 } Registration;
 static struct {
     uint32_t buttons, keys, until, seqStart, arpKey, started;
-    uint8_t splash;
+    uint8_t splash; // Last frame + 1; zero once playing or skipped.
     int longSeq, recFromKeys, recHit, returnPage;
     uint8_t notes[NKEYS], drums[NKEYS];
     int octave, page, dirty, draw, lastStep, lastLight, lastBar;
@@ -47,7 +47,7 @@ void app_panic(void) { silence = 1; }
 void app_init(void)
 {
     incoming = outgoing = silence = 0;
-    beach_ui = (__typeof__(beach_ui)){.draw = 1, .splash = 1, .started = plat_ms()};
+    beach_ui = (__typeof__(beach_ui)){.draw = 1, .splash = 1};
     beach_init();
     Registration r;
     if (plat_store_load(OBJ_SETTINGS, &r, sizeof r) != (int)sizeof r || r.magic != 0x42438102u || r.octave < -2 ||
@@ -299,25 +299,74 @@ static void panel_input(void)
 #define C_WAVE RGB(58, 100, 147)
 #define C_PUNCH RGB(196, 63, 37)
 
-// Two transfers fit the existing strip canvas. Each byte is a run of 1–16 pixels.
-static void draw_cover(const uint8_t *runs, const uint16_t *colours)
+// 32 ms per frame. Hold the finished signature without redrawing it.
+enum { ZEBRA_AT = 18, TITLE_AT = 36, TITLE_DONE = 54, PANEL_AT = 66 };
+
+static uint16_t cover_mix(uint16_t a, uint16_t b, int amount)
 {
+    // Mix RGB565 in sixteenths. The gap between red and blue holds the carry.
+    int rb = (a & 0xf81f) * (16 - amount) + (b & 0xf81f) * amount;
+    int g = (a & 0x07e0) * (16 - amount) + (b & 0x07e0) * amount;
+    return ((rb >> 4) & 0xf81f) | ((g >> 4) & 0x07e0);
+}
+
+static void draw_cover(int frame)
+{
+    const uint8_t *runs = splash_runs;
+    const uint16_t *colours = splash_colours;
+    uint16_t fade[16];
+    int scale = 256;
+    if (frame < TITLE_AT) {
+        int lights = frame < ZEBRA_AT;
+        runs = lights ? lights_runs : zebra_runs;
+        colours = fade;
+        scale = lights ? 256 + 4 * frame : 320;
+        int white = clamp(16 - 3 * (lights ? ZEBRA_AT - frame : frame - ZEBRA_AT), 0, 16);
+        int red = clamp(16 - 2 * (TITLE_AT - frame), 0, 16);
+        for (int i = 0; i < 16; i++) {
+            uint16_t c = lights ? lights_colours[i] : zebra_colours[i];
+            fade[i] = cover_mix(cover_mix(c, zebra_colours[0], white), splash_colours[4], red);
+        }
+    }
+
+    // Two transfers fit the strip canvas. Transform run endpoints, not individual pixels.
     for (int top = 0; top < 240; top += 120) {
         cv_begin(240, 120, colours[0]);
         for (int y = 0; y < 120; y++) {
-            int x = 0;
-            while (x < 240) {
+            int row = top + y, pan = 0, zoom = scale;
+            if (frame < ZEBRA_AT) {
+                // Push through the lights, keeping the star below the horizon still.
+                int src = row < 172 ? row + (172 - row) * frame / 72 : row;
+                runs = lights_runs + lights_rows[src];
+                if (row >= 172) zoom = 256;
+            } else if (frame < TITLE_AT) {
+                int t = frame - ZEBRA_AT, phase = (row + 6 * t) & 127;
+                pan = 8 - 2 * t + phase * (128 - phase) / 256;
+            }
+            int x = 120 + pan - (120 * zoom >> 8);
+            for (int src = 0; src < 240;) {
                 uint8_t run = *runs++;
-                int width = (run >> 4) + 1;
-                if (run & 15) cv_rect(x, y, width, 1, colours[run & 15]);
-                x += width;
+                int index = run & 15;
+                src += (run >> 4) + 1;
+                int end = 120 + pan + ((src - 120) * zoom >> 8);
+                if (index) {
+                    uint16_t ink = colours[index];
+                    if (frame >= TITLE_AT && index >= 11) {
+                        // Sign left to right, then bring up the year and the star.
+                        int t = frame - TITLE_AT;
+                        int strength = row < 144 ? 14 * t + 40 - x : row < 180 ? 4 * (t - 9) : 4 * (t - 14);
+                        ink = cover_mix(colours[4], ink, clamp(strength, 0, 16));
+                    }
+                    cv_rect(x, y, end - x, 1, ink);
+                }
+                x = end;
             }
         }
         cv_blit(0, top);
     }
 }
 
-void app_splash(void) { draw_cover(lights_runs, lights_colours); }
+void app_splash(void) { draw_cover(0); }
 
 static void rockers(int x, int y, int count, int selected, uint16_t colour)
 {
@@ -436,10 +485,13 @@ static void beach_draw(void)
 
 void app_ui_init(void)
 {
+    if (beach_ui.splash) {
 #ifdef PLAT_HOST
-    // The simulator clears its framebuffer after app_init, unlike the device.
-    app_splash();
+        // The simulator clears its framebuffer after app_init, unlike the device.
+        app_splash();
 #endif
+        beach_ui.started = plat_ms();
+    }
     beach_ui.draw = 1;
 }
 void app_input_only(void) { panel_input(); }
@@ -448,12 +500,12 @@ void app_frame(void)
     panel_input();
     ann_tick(plat_ms());
     if (beach_ui.splash) {
-        uint32_t elapsed = plat_ms() - beach_ui.started;
-        if (elapsed < 600) return;
-        if (elapsed < 1450) {
-            if (beach_ui.splash == 1) {
-                draw_cover(splash_runs, splash_colours);
-                beach_ui.splash = 2;
+        uint32_t frame = (plat_ms() - beach_ui.started) / 32;
+        if (frame < PANEL_AT) {
+            if (frame > TITLE_DONE) frame = TITLE_DONE;
+            if (frame + 1 != beach_ui.splash) {
+                draw_cover(frame);
+                beach_ui.splash = frame + 1;
             }
             return;
         }

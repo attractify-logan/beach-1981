@@ -1,8 +1,10 @@
 wait 150
 shot lights.png
 wait 600
+shot zebra.png
+wait 1050
 shot splash.png
-wait 800
+wait 400
 expect param18 0
 shot dry.png
 tap FX

@@ -14,7 +14,7 @@ setup:
 app/tables.h: waves.py
 	$(PY) waves.py > $@.new && mv $@.new $@
 
-app/splash.h: splash.py app/lights.png app/splash.png
+app/splash.h: splash.py app/lights.png app/zebra.png app/splash.png
 	$(PY) splash.py > $@.new && mv $@.new $@
 
 firmware host web: app/tables.h app/splash.h

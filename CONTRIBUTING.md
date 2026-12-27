@@ -27,7 +27,7 @@ Setup fetches the pinned fm1-base toolchain. Open the [keyboard](http://127.0.0.
 | --- | --- | --- |
 | Voices, drums, effects and accompaniment | `app/engine.c`, `waves.py` | `make test` runs the panel script and audio checks. For timing or sound changes, cover the affected case in `tests/panel.txt` or `tests/audio.py`. |
 | FM-1 controls and screen | `app/app.c`, `app/app.h` | `make test` writes screenshots to `app/build/host/`. Try the same gestures in the emulator. |
-| Boot artwork | `app/lights.png`, `app/splash.png` | Keep each image 240 × 240 with palette indices 0–15. Check both screens and play a key during startup. |
+| Boot artwork | `app/lights.png`, `app/zebra.png`, `app/splash.png` | Keep each image 240 × 240 with palette indices 0–15. The title uses 11–15 for the ink. Check all three scenes and play a key during each one to test skipping. |
 | Browser panels | `web/`, `app/web/emu/` | Use `make play`. Check typing shortcuts and mouse controls in the affected panel. |
 | Player instructions | [manual/README.md](manual/README.md), `manual/print.css` | Run `make manual` with Pandoc and WeasyPrint. Review the PDF for clipped text and missing images. |
 
