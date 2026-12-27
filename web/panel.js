@@ -1,6 +1,9 @@
 import { audioInput } from "./monitor.js";
 const $ = (id) => document.getElementById(id);
-const state = [65, 18, 32, 34, 75, 70, 72, 65, 5, 5, 94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0];
+const state = [
+  65, 18, 32, 34, 75, 70, 72, 65, 5, 5, 94, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0,
+  0, 0, 0, 0, 0, 32, 38, 0, 100, 94, 1,
+];
 let arpKey,
   running = false;
 const drums = [36, 38, 42, 64, 63, 60];
@@ -20,6 +23,7 @@ const voices = [
   "Layer",
 ];
 const rhythms = ["March", "Waltz", "Tango", "Rhumba", "Disco", "Rock", "Swing", "Samba"];
+const directions = ["Up", "Up/down", "Down"];
 const held = new Map(),
   refreshers = [],
   piano = new Map();
@@ -109,21 +113,25 @@ function send(message) {
 function refresh() {
   for (const update of refreshers) update();
   for (const [note, key] of piano) key.classList.toggle("lower", !!state[12] && note < 55);
-  $("colour").classList.toggle("bypassed", !state[18]);
+  $("dry").hidden = state[18] !== 0;
+  $("colour").hidden = state[18] !== 1;
+  $("effects").hidden = $("details").hidden = state[18] !== 2;
   $("mute").setAttribute("aria-pressed", !!state[22]);
   $("mute").textContent = state[22] ? "Unmute rhythm" : "Mute rhythm";
-  $("arpMode").textContent = !state[15]
-    ? ""
-    : state[12]
-      ? "Chord arp"
-      : state[13]
-        ? "ARP · Latched"
-        : "ARP · Hold keys";
+  $("arpMode").textContent = state[15]
+    ? `${state[12] ? "Chord arp" : "ARP"} · ${directions[state[15] - 1]}`
+    : "";
+  $("latch").hidden = !state[15] || !!state[12];
+  $("latch").setAttribute("aria-pressed", !!state[13]);
+  $("arpSpeed").hidden = !state[15];
+  $("arpLink").setAttribute("aria-pressed", !!state[35]);
   showPosition();
 }
 function set(id, value) {
   state[id] = value;
   if (id === 20) state[17] = 0;
+  if (id === 34) state[35] = 0;
+  if ((id === 10 || id === 35) && state[35]) state[34] = state[10];
   send({ id, value });
   refresh();
 }
@@ -178,25 +186,34 @@ function bank(parent, names, id) {
     "bank",
   );
 }
-function fader(parent, name, id) {
+function fader(parent, name, id, min = 0, max = 100) {
   const panel = parent === "rhythm" || parent === "master";
   const box = panel ? element($(parent), "div", null, "fader") : $(parent);
   const label = element(box, "label", name);
   const slider = element(panel ? box : label, "input");
   slider.type = "range";
   slider.id = label.htmlFor = "fader" + id;
-  slider.min = id === 10 ? 40 : 0;
-  slider.max = id === 10 ? 220 : 100;
+  slider.min = min;
+  slider.max = max;
+  const reading = ["effects", "echo", "arpSpeed", "mix"].includes(parent) ? element(label, "span") : null;
+  if (reading) reading.setAttribute("aria-hidden", "true");
   slider.oninput = () => {
     const v = Number(slider.value);
     if (id === -1) {
       volume = v;
+      slider.title = `${name}: ${v}`;
       send({ master: v });
     } else set(id, v);
-    slider.title = `${name}: ${v}`;
   };
   refreshers.push(() => {
-    slider.value = id === -1 ? volume : state[id];
+    const v = id === -1 ? volume : state[id];
+    slider.value = v;
+    const text = id === 30 ? `${v * 10} ms` : id === 31 ? `${v}%` : String(v);
+    slider.title = `${name}: ${text}`;
+    if (reading) {
+      reading.textContent = text;
+      slider.setAttribute("aria-valuetext", text);
+    }
   });
 }
 fader("master", "Volume", -1);
@@ -204,9 +221,11 @@ toggle("auto", "Single", 12);
 toggle("auto", "Fingered", 12, "", 2);
 toggle("auto", "Memory", 13);
 toggle("auto", "Multi", 14);
-toggle("harp", "Up", 15);
-toggle("harp", "Up/down", 15, "", 2);
-fader("rhythm", "Tempo", 10);
+directions.forEach((name, i) => toggle("harp", name, 15, "", i + 1));
+$("latch").onclick = () => set(13, 1 - state[13]);
+$("arpLink").onclick = () => set(35, 1 - state[35]);
+fader("arpSpeed", "Arp BPM", 34, 40, 220);
+fader("rhythm", "Tempo", 10, 40, 220);
 bank("rhythm", rhythms, 9);
 toggle("rhythm", "8 bar", 16, "black");
 toggle("rhythm", "Sync", 17, "black");
@@ -229,10 +248,16 @@ $("intro").onclick = () => {
   send({ intro: true });
 };
 toggle("orchestra", "Sustain", 11, "black");
-["Tone", "Drift", "Bloom", "Space", "Drums", "Chord", "Bass", "Harp"].forEach((name, i) =>
-  fader(i < 4 ? "colour" : "mix", name, i),
-);
-selector("mode", ["1981", "Beach"], 18, 0);
+["Tone", "Drift", "Bloom", "Space"].forEach((name, i) => fader("colour", name, i));
+fader("mix", "Drums", 4);
+fader("mix", "Synth", 33);
+["Chord", "Bass", "Harp"].forEach((name, i) => fader("mix", name, 5 + i));
+selector("mode", ["1981", "Beach", "Custom"], 18, 0);
+["Chorus", "Reverb", "Delay", "Drive"].forEach((name, i) => fader("effects", name, 25 + i));
+selector("verb", ["Room", "Hall", "Plate"], 29, 0);
+fader("echo", "Delay time", 30, 5, 80);
+fader("echo", "Feedback", 31, 0, 85);
+selector("clip", ["Soft", "Hard"], 32, 0);
 fader("live", "Expression", 23);
 fader("live", "Aux in", 24);
 $("mute").onclick = () => set(22, 1 - state[22]);

@@ -1,9 +1,9 @@
 # Beach, 1981
 
 **Player’s manual · M-VAVE FM-1 and web keyboard**  
-[Downloads](https://github.com/attractify-logan/beach-1981/releases/latest) · [Printable manual (PDF)](Beach-1981.pdf) · [FM-1 controls](#fm-1-controls) · [Arpeggios](#arpeggios-and-accompaniment) · [Drums and MIDI](#rhythm-drums-and-midi) · [Setup](#playing-in-a-browser) · [PS-20 comparison](#compared-with-the-yamaha-ps-20)
+[Downloads](https://github.com/attractify-logan/beach-1981/releases/latest) · [Printable manual (PDF)](Beach-1981.pdf) · [FM-1 controls](#fm-1-controls) · [Custom effects](#custom-effects) · [Arpeggios](#arpeggios-and-accompaniment) · [Drums and MIDI](#rhythm-drums-and-midi) · [Setup](#playing-in-a-browser) · [PS-20 comparison](#compared-with-the-yamaha-ps-20)
 
-Beach, 1981 puts a Yamaha PS-20-inspired keyboard, drum machine and backing band on the FM-1. Play the ten Orchestra sounds dry in **1981**, or switch to **Beach** for pitch drift, stereo chorus and reverb. Both browser instruments use the firmware’s sound engine.
+Beach, 1981 puts a Yamaha PS-20-inspired keyboard, drum machine and backing band on the FM-1. Play dry in **1981**, add drift and space with **Beach**, or build a **Custom** effects chain. Both browser instruments use the firmware’s sound engine.
 
 ![FM-1 emulator playing a latched Pluck arpeggio with Rock selected. The screen shows the bar, beat and four Mix controls.](fm1.png)
 
@@ -19,38 +19,41 @@ Beach, 1981 puts a Yamaha PS-20-inspired keyboard, drum machine and backing band
 
 ## FM-1 controls
 
-The factory panel starts on **Organ 2**, **1981**, **Rock**, **94 BPM**. A saved panel takes precedence. The lit buttons show active functions; for controls with several positions, read the name on the screen.
+Without a saved panel, the FM-1 starts on **Organ 2**, **1981**, **Rock**, **94 BPM**. Lit buttons show active functions.
 
 | Control | What it does |
 | --- | --- |
 | MASTER · OCT− / OCT+ | Output volume · shift the playing keys up to two octaves either way. |
 | PRESETS | Choose a voice, or switch between PS-20 and Room in pad mode. |
 | ALGORITHM · SELECT | Choose a rhythm · set tempo from 40 to 220 BPM. |
-| FX · ENV | Switch 1981 / Beach · lengthen the release of most voices. Vibraphone already rings out; Pluck keeps its short tail. |
-| SEL · GLO | Cycle Auto Bass Chord: Off → Single → Fingered · toggle Memory. |
-| ARP · LFO | Cycle Off → Up → Up-down · arm or disarm Synchro start. |
+| FX · ENV | Cycle 1981 → Beach → Custom · lengthen most releases. |
+| SEL · GLO | Cycle Off → Single → Fingered · latch arp or remember a backing chord. |
+| ARP · LFO | Cycle Off → Up → Up-down → Down · arm or disarm Synchro start. |
 | PLAY | Start the rhythm immediately or stop it. Manual transport disarms Synchro. |
-| SEQ | Tap to mute automatic drums. Hold for half a second to toggle the eight-bar fill. The light means **muted**, not fill enabled. |
-| REC | Tap for pads; tap again for keys. Hold and strike a pad for a one-off hit. REC doesn’t record audio. |
-| HOME · HOME + FX | Silence and return to Colour · load the Pluck setup and open Mix. |
+| SEQ | Tap to mute drums (lit). Hold half a second to toggle the eight-bar fill. |
+| REC | Tap for pads or keys. Hold and strike a pad for a one-off hit. |
+| HOME · HOME + FX | Silence notes and tails, return to the mode’s first page · load Pluck and open Mix. |
 | SAVE | Replace the single saved panel. Look for **PANEL SAVED**. |
 
 ### The four knobs
 
-Press **EDIT** to cycle pages. Read the four labels from left to right. The web keyboard calls Mix **Balance**.
+**EDIT** cycles Mix → Auto Bass → Live → Levels. **Beach** adds Colour before Mix; **Custom** adds two FX pages instead. **1981** starts on Mix, called **Balance** on the web keyboard.
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
-| Colour | Tone | Drift | Bloom | Space |
+| Beach only | Tone | Drift | Bloom | Space |
+| Custom 1/2 | Chorus | Reverb | Delay | Drive |
+| Custom 2/2 | Reverb type | Time (ms) | Feedback | Clip |
 | Mix | Drums | Chord | Bass | Harp |
 | Auto Bass | Chord mode | Memory | Multi Bass | Arpeggio |
 | Live | Expression | Aux in | Drum kit | Rhythm mute |
+| Levels | Drums | Synth | Arp BPM | Link |
 
-**1981** is dry and mono, retaining each voice’s own modulation. **Beach** adds saturation and enables Colour: turn up **Tone** for brightness, **Drift** for wandering pitch, **Bloom** for stereo chorus and **Space** for reverb. Colour settings survive switching back to 1981 but have no effect there.
+**1981** is dry mono, retaining each voice’s own modulation. **Beach** adds saturation, Tone (brightness), Drift (pitch), Bloom (stereo chorus) and Space (reverb). Switching modes keeps your edits.
 
 ### Choosing and saving sounds
 
-Turn PRESETS in this order. Numbers are zero-based MIDI Program Changes.
+Turn PRESETS to select a voice. Numbers are zero-based MIDI Program Changes.
 
 | Bank | Voices |
 | --- | --- |
@@ -58,9 +61,40 @@ Turn PRESETS in this order. Numbers are zero-based MIDI Program Changes.
 | Lower | 5 Organ 2 · 6 String · 7 Oboe · 8 Harpsichord · 9 Vibraphone |
 | Lazuli | 10 Pluck · 11 Strings · 12 Layer (Pluck over Strings) |
 
-**String** is the vintage voice with delayed vibrato. **Strings** is the added ensemble. Load intro selects Pluck, PS-20 drums at 48 and Beach with Colour **44 / 6 / 24 / 8**. It stops playback and clears accompaniment mode, arp, Memory, Sustain, mute and fill.
+**String** has delayed vibrato. **Strings** is an ensemble. Load intro selects Pluck, drums at 48, Synth at 100, linked arp tempo and Beach **44 / 6 / 24 / 8**. It stops playback and clears the backing switches.
 
-**SAVE** remembers sound, mix, rhythm, tempo, switches, octave, kit and pad mode. It doesn’t store Expression, Aux in, notes or playback. Exit pads and check mute before saving. **GLO** holds a performance; it does not save settings.
+**SAVE** remembers both effects setups, mode, voice, mix, rhythm, tempo, switches, octave, kit and pads. It doesn’t store Expression, Aux in, notes or playback. **GLO** holds notes, not settings.
+
+## Custom effects
+
+Tap **FX** until the red **FX CUSTOM** badge appears. The four amounts start at zero. Raise just one and play a few short notes. Press **EDIT** once for the second page. On the web keyboard, choose **Custom** under Sound to see both pages at once.
+
+### Shape the sound
+
+| Knob on FX 1/2 | What you hear |
+| --- | --- |
+| 1 · Chorus | A moving stereo double. Try a little on Organ 2 or a wider wash on Strings. |
+| 2 · Reverb | The room around each note. Raise this before comparing reverb types. |
+| 3 · Delay | The level of the repeats. At zero the echo stops and its memory clears. |
+| 4 · Drive | Push the sound into saturation or distortion. Bring MASTER down before turning it up. |
+
+### Set the details
+
+| Knob on FX 2/2 | What it changes |
+| --- | --- |
+| 1 · Verb | **Room** is short and close. **Hall** has a long, dark tail. **Plate** is brighter and denser. |
+| 2 · Time ms | The gap between echoes, 50–800 ms in steps of 10 ms. This is independent of tempo. |
+| 3 · Feedback | How much echo feeds the next repeat, 0–85%. At zero, a note repeats once. |
+| 4 · Clip | **Soft** rounds off the peaks. **Hard** gives Drive a sharper edge. |
+
+The signal runs through **Drive → Chorus → Delay → Reverb**. Keys, pads and accompaniment share the effects. Aux in stays separate. Turn an amount to zero to bypass that effect. **HOME** cuts all tails and returns to FX 1/2 without resetting your settings.
+
+### Try it on Pluck
+
+1. Hold **HOME** and tap **FX** to load Pluck in Beach mode. Tap **FX** again to enter Custom.
+2. Try **20 / 18 / 32 / 0** on the first page. Play a single note and listen between repeats.
+3. Press **EDIT**. Select **Plate**, **320 ms**, **30%** and **Soft**. At 94 BPM the echo falls close to an eighth note. Try Hall for a longer wash.
+4. Tap **FX** to hear the dry version. Two more taps return to Custom. Press **SAVE** on the FM-1 to recall the setup at power-on.
 
 ## Arpeggios and accompaniment
 
@@ -69,17 +103,23 @@ Turn PRESETS in this order. Numbers are zero-based MIDI Program Changes.
 ### Play the selected voice without drums
 
 1. Press **HOME** to stop the clock. Set **SEL** to **Off**. On the web keyboard, click the active Single or Fingered switch to release it.
-2. Choose a voice. Tap **ARP** for **Up** or again for **Up-down**. Hold any group of notes. You don’t need PLAY. SELECT sets the speed: two notes per beat.
-3. Turn on **GLO / Memory** to latch. Lift **all** keys before playing the next group. Turn Memory off and release the keys and sustain pedal to stop the pattern. Cycle ARP to Off for ordinary playing.
+2. Choose a voice. From Off, tap **ARP** once for **Up**, twice for **Up-down**, three times for **Down**, or a fourth time for Off. Hold a group of notes. You don’t need PLAY.
+3. Tap **GLO** to latch any direction. On the web keyboard, **Latch arp** and **Memory** are the same switch. Lift **all** keys before playing a replacement group. Turn latch off and release the keys and sustain pedal to stop, or press **HOME** to silence immediately.
 
-Standalone ARP uses the main voice, not the Harp fader. A held MIDI sustain pedal collects notes instead of replacing them with each new group.
+Standalone ARP uses the main voice, not the Harp fader. A held MIDI sustain pedal collects notes.
+
+### Separate the speed and levels
+
+Press **EDIT** until **Levels**. **K1** sets drums and pads, **K2** all pitched parts. They share effects. **K3** frees the arp from SELECT: try **120** over a **90 BPM** beat. **K4** links it back. On the web, use **Balance** and, with ARP on, **Arp BPM** and **Link tempo**.
+
+Free arp plays two evenly spaced notes per beat at its own **40–220 BPM**. Linked mode follows SELECT, including Swing’s lilt for backing arpeggios. SAVE remembers the levels, speed and link.
 
 ### Play melody over an automatic backing
 
 1. Choose **Single** or **Fingered** with **SEL**. Start at octave 0. Use the leftmost **12 chromatic keys** on the FM-1 for accompaniment; the other keys play melody. On the 49-key web keyboard or MIDI use **C2–F♯3** (notes 36–54, marked in blue on the web keyboard).
 2. Press **PLAY / Start** for a running beat, or arm **LFO / Sync** while stopped and play a lower key to begin on beat one. With Sync alone, releasing the last trigger key stops the rhythm unless Memory is on.
 3. Play a chord below the split. Turn on **Memory** to keep it going while you play above the split. Turn up **Chord** and **Bass** on Mix. With the rhythm running, **Multi Bass** selects a second bass pattern for that style, using the notes of your chord.
-4. Choose **Up** or **Up-down** and raise **Harp** for a two-octave broken chord. Pluck and Layer use the plucked sound here; other voices use a harp sound. The backing arpeggio needs both a chord and a running rhythm.
+4. Choose **Up**, **Up-down** or **Down** and raise **Harp** for a two-octave broken chord. Pluck and Layer use the plucked sound here; other voices use a harp sound. The backing arpeggio needs both a chord and a running rhythm.
 
 ### Single-finger chord shapes
 
@@ -94,10 +134,7 @@ The highest held key in the lower section is the root. The extra keys are instru
 
 **Fingered** uses the lowest four notes you actually hold, or fewer if you play fewer. It does not complete a triad for you. Choose **Off** for the full melody keyboard. Melody polyphony is ten notes normally or four with Auto Bass Chord active.
 
-### Two ways to play without drums
-
-- **Sustained:** Leave PLAY and Sync off. Hold a lower chord for continuous bass and chords. Turn Memory on, lift your hand, then play a new chord to replace it. To release, switch Memory off with the keys up, or press HOME.
-- **Rhythmic:** With the chord held or memorized, press PLAY and tap SEQ. Bass, chords and harp keep moving. Stop with PLAY and a memorized chord returns to a continuous sound.
+**Without drums:** Leave PLAY and Sync off for sustained backing. For moving bass and chords, start PLAY and mute the rhythm with SEQ. Memory keeps the chord after you let go.
 
 ## Rhythm, drums and MIDI
 
@@ -144,7 +181,7 @@ The FM-1 sends key presses over USB on channel 1 and pad strikes on channel 10. 
 
 ![The 49-key web panel with Single, Up/down and Sync selected. Blue marks identify the lower section.](keyboard.png)
 
-The **web keyboard** gives you the PS-20 layout. Click a voice or rhythm name directly, or use the red **Bank** switch to change rows. Drag across the keys to play. Find the extra voices, kits, pads, Colour and Balance below the keyboard. **Power** pauses audio; playing resumes it.
+The **web keyboard** gives you the PS-20 layout. Click a voice or rhythm name directly, or use the red **Bank** switch to change rows. Drag across the keys to play. Find the extra voices, kits, pads, Sound and Balance below the keyboard. **Power** pauses audio; playing resumes it.
 
 The **FM-1 emulator** mirrors the hardware. Click **Switch on**, leave **Keyboard shortcuts** checked and click inside the instrument to give it focus. The emulator’s **Mute** silences all output; **SEQ** drops only the automatic drums. SAVE uses this browser’s local storage, not your physical FM-1.
 

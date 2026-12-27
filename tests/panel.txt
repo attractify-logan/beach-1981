@@ -146,6 +146,39 @@ midi USB 80 45 00
 midi TRS 80 7F 00
 wait 50
 expect arp_note -1
+# Down starts at the top, wraps after MIDI 0, and keeps cycling after lift.
+tap ARP
+expect param15 3
+tap GLO
+midi USB 90 00 60
+midi TRS 90 7F 60
+midi USB 90 45 60
+wait 50
+expect arp_note 127
+midi TRS 80 7F 00
+midi USB 80 00 00
+midi USB 80 45 00
+wait 250
+expect arp_note 69
+wait 250
+expect arp_note 0
+wait 250
+expect arp_note 127
+wait 500
+expect arp_note 0
+shot down.png
+key 13 down
+wait 40
+key 13 up
+wait 250
+expect arp_note 78
+tap GLO
+wait 30
+expect arp_note -1
+tap ARP
+expect param15 0
+tap ARP
+tap ARP
 # Single-key repeat, latch replacement, and disarm without hanging notes.
 tap GLO
 key 7 down
@@ -170,6 +203,7 @@ expect arp_note 72
 midi B0 40 00
 wait 40
 expect arp_note -1
+tap ARP
 tap ARP
 key 0 down
 wait 40
@@ -311,3 +345,190 @@ expect param23 0
 midi B0 79 00
 wait 40
 expect param23 100
+
+# Custom has two dedicated pages, independent of the intro's Beach edits.
+tap FX
+expect param18 2
+spin K1 14
+spin K2 21
+spin K3 15
+spin K4 12
+wait 1220
+shot custom.png
+tap EDIT
+spin K1 2
+spin K2 16
+spin K3 9
+spin K4 1
+wait 1220
+shot detail.png
+tap SAVE
+reboot
+wait 2200
+expect param18 2
+expect param25 28
+expect param26 42
+expect param27 30
+expect param28 24
+expect param29 2
+expect param30 48
+expect param31 47
+expect param32 1
+tap EDIT
+spin K2 90
+spin K3 90
+wait 40
+expect param30 80
+expect param31 85
+spin K2 -90
+spin K3 -90
+wait 40
+expect param30 5
+expect param31 0
+tap EDIT
+spin K1 -50
+wait 40
+expect param4 0
+# In dry mode, HOME, FX, EDIT wrap and returning from pads must all land on Mix.
+tap FX
+expect param18 0
+spin K1 5
+wait 30
+expect param4 10
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+spin K1 5
+wait 30
+expect param4 20
+tap REC
+tap REC
+spin K1 5
+wait 30
+expect param4 30
+tap HOME
+spin K1 5
+wait 30
+expect param4 40
+expect param0 44
+tap FX
+spin K1 1
+wait 30
+expect param0 46
+tap FX
+expect param25 28
+press HOME
+tap FX
+release HOME
+expect param18 1
+expect param0 44
+expect param25 28
+# Save the direction and latch switch, but never the notes.
+tap ARP
+tap ARP
+tap ARP
+tap GLO
+key 7 down
+wait 40
+key 7 up
+tap SAVE
+reboot
+wait 2200
+expect param15 3
+expect param13 1
+expect arp_note -1
+key 0 down
+wait 2
+key 7 down
+wait 2
+key 12 down
+wait 45
+expect arp_note 77
+key 0 up
+key 7 up
+key 12 up
+wait 250
+expect arp_note 72
+wait 250
+expect arp_note 65
+wait 250
+expect arp_note 77
+tap HOME
+wait 40
+expect arp_note -1
+# Dry mode, Rock. A latched Down arp at 120 over 90 BPM.
+tap FX
+tap FX
+spin ALGO -1
+spin SELECT -30
+tap EDIT
+tap EDIT
+tap EDIT
+wait 1200
+expect param10 90
+expect param34 90
+expect param35 1
+shot levels-linked.png
+spin K1 4
+spin K2 -16
+spin K3 30
+wait 1200
+expect param4 56
+expect param33 68
+expect param34 120
+expect param35 0
+shot levels.png
+tap SAVE
+reboot
+wait 2200
+expect param10 90
+expect param34 120
+expect param35 0
+expect param4 56
+expect param33 68
+tap PLAY
+key 0 down
+key 7 down
+key 12 down
+wait 42
+expect arp_note 77
+key 0 up
+key 7 up
+key 12 up
+wait 250
+expect arp_note 72
+expect step 2
+wait 250
+expect arp_note 65
+expect step 3
+spin SELECT -30
+wait 250
+expect arp_note 77
+expect param10 60
+expect param34 120
+tap HOME
+tap EDIT
+tap EDIT
+tap EDIT
+spin K4 1
+wait 30
+expect param35 1
+expect param34 60
+spin SELECT 30
+wait 30
+expect param34 90
+spin K3 -100
+wait 30
+expect param34 40
+spin K3 200
+wait 30
+expect param34 220
+expect param10 90
+press HOME
+tap FX
+release HOME
+wait 40
+expect param35 1
+expect param34 90
+expect param33 100

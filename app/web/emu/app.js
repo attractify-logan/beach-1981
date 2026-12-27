@@ -39,15 +39,18 @@ export function attach({ node, ac }) {
     PLAY: "Play / P",
     REC: "Pads / O",
   };
+  const tips = {
+    SEQ: "Tap to mute drums; hold for 8-bar variation",
+    REC: "Tap for pads, or hold while playing a drum hit",
+    FX: "1981 → Beach → Custom. In Custom, press EDIT for reverb type, delay time, feedback and clipping.",
+    ARP: "Off → Up → Up-down → Down. GLO latches notes. EDIT to Levels for independent arp tempo.",
+    EDIT: "Cycle controls. Levels: drums, synth, arp BPM, link to rhythm.",
+    GLO: "Latch the arpeggio, or remember the backing chord with Auto Bass Chord on.",
+  };
   for (const [name, action] of Object.entries(actions)) {
     const button = panel.querySelector(`.hit[aria-label="${name}"]`);
     button.dataset.action = action;
-    button.title =
-      name === "SEQ"
-        ? "Tap to mute drums; hold for 8-bar variation"
-        : name === "REC"
-          ? "Tap for pads, or hold while playing a drum hit"
-          : action;
+    button.title = tips[name] || action;
     button.setAttribute("aria-description", button.title);
   }
   for (const [group, caps] of [

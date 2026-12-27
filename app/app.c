@@ -10,14 +10,31 @@ static const char *const labels[] = {"TONE",      "DRIFT",      "BLOOM",       "
                                      "CHORD",     "BASS",       "HARP",        "ORCHESTRA", "RHYTHM",
                                      "TEMPO",     "SUSTAIN",    "AUTO BASS",   "MEMORY",    "MULTI BASS",
                                      "ARPEGGIO",  "8 BAR FILL", "SYNCHRO",     "SOUND",     "DRUM PADS",
-                                     "TRANSPORT", "DRUM KIT",   "RHYTHM MUTE", "EXPR",      "AUX IN"};
+                                     "TRANSPORT", "DRUM KIT",   "RHYTHM MUTE", "EXPR",      "AUX IN",
+                                     "CHORUS",    "REVERB",     "DELAY",       "DRIVE",
+                                     "VERB",      "TIME MS",    "FEEDBACK",    "CLIP",
+                                     "SYNTH",     "ARP BPM",    "ARP LINK"};
+static const char *const sound_names[] = {"1981", "BEACH", "CUSTOM"};
+static const char *const verb_names[] = {"ROOM", "HALL", "PLATE"};
 static const char *const abc_names[] = {"OFF", "SINGLE", "FINGERED"};
-static const char *const arp_names[] = {"OFF", "UP", "UP-DOWN"};
-static const int pages[][4] = {{TONE, DRIFT, BLOOM, SPACE},
-                               {DRUMS, CHORD, BASS, HARP},
-                               {ABC, MEMORY, MULTI, ARP},
-                               {EXPRESSION, AUX, ROOM_KIT, RHYTHM_MUTE}};
-static const char *const page_names[] = {"COLOUR", "MIX", "AUTO BASS", "LIVE"};
+static const char *const arp_names[] = {"OFF", "UP", "UP-DOWN", "DOWN"};
+enum { COLOUR_PAGE, MIX_PAGE, CHORD_PAGE, LIVE_PAGE, LEVELS_PAGE, EFFECTS_PAGE, DETAILS_PAGE };
+static const int pages[][4] = {
+    [COLOUR_PAGE] = {TONE, DRIFT, BLOOM, SPACE},
+    [MIX_PAGE] = {DRUMS, CHORD, BASS, HARP},
+    [CHORD_PAGE] = {ABC, MEMORY, MULTI, ARP},
+    [LIVE_PAGE] = {EXPRESSION, AUX, ROOM_KIT, RHYTHM_MUTE},
+    [LEVELS_PAGE] = {DRUMS, SYNTH_LEVEL, ARP_TEMPO, ARP_LINK},
+    [EFFECTS_PAGE] = {FX_CHORUS, FX_REVERB, FX_DELAY, FX_DRIVE},
+    [DETAILS_PAGE] = {FX_ROOM, FX_TIME, FX_FEEDBACK, FX_CLIP},
+};
+static const char *const page_names[] = {"COLOUR", "MIX", "AUTO BASS", "LIVE", "LEVELS", "EFFECTS", "FX DETAILS"};
+
+static int sound_page(void)
+{
+    static const int first[] = {MIX_PAGE, COLOUR_PAGE, EFFECTS_PAGE};
+    return first[beach[BEACH_MODE]];
+}
 #ifdef PLAT_WEB
 static int web_aux_gain;
 #endif
@@ -28,6 +45,11 @@ typedef struct {
     int8_t octave;
     uint8_t drumFlags; // bit 0: Room kit; bit 1: rhythm mute
 } Registration;
+// Keep the v0.1.1 layout intact, including its trailing alignment padding.
+typedef struct {
+    Registration panel;
+    uint8_t extra[PARAMS - FX_CHORUS];
+} SavedPanel;
 static struct {
     uint32_t buttons, keys, until, seqStart, arpKey, started;
     uint8_t splash; // Last frame + 1; zero once playing or skipped.
@@ -47,20 +69,37 @@ void app_panic(void) { silence = 1; }
 void app_init(void)
 {
     incoming = outgoing = silence = 0;
-    beach_ui = (__typeof__(beach_ui)){.draw = 1, .splash = 1};
+    beach_ui = (__typeof__(beach_ui)){.draw = 1, .splash = 1, .page = MIX_PAGE};
     beach_init();
-    Registration r;
-    if (plat_store_load(OBJ_SETTINGS, &r, sizeof r) != (int)sizeof r || r.magic != 0x42438102u || r.octave < -2 ||
-        r.octave > 2 || r.drumFlags > 3)
+    SavedPanel saved;
+    int size = plat_store_load(OBJ_SETTINGS, &saved, sizeof saved);
+    const Registration *r = &saved.panel;
+    int end;
+    if (size == sizeof *r && r->magic == 0x42438102u && r->v[BEACH_MODE] <= SOUND_BEACH)
+        end = FX_CHORUS;
+    else if (size == sizeof *r + (SYNTH_LEVEL - FX_CHORUS) && r->magic == 0x42438103u)
+        end = SYNTH_LEVEL;
+    else if (size == sizeof saved && r->magic == 0x42438104u)
+        end = PARAMS;
+    else
         return;
+    if (r->octave < -2 || r->octave > 2 || r->drumFlags > 3) return;
     for (int i = 0; i < RUN; i++)
-        if (r.v[i] < beach_min[i] || r.v[i] > beach_max[i]) return;
+        if (r->v[i] < beach_min[i] || r->v[i] > beach_max[i]) return;
+    for (int i = FX_CHORUS; i < end; i++) {
+        int v = saved.extra[i - FX_CHORUS];
+        if (v < beach_min[i] || v > beach_max[i]) return;
+    }
     for (int i = 0; i < RUN; i++)
-        beach[i] = r.v[i];
-    beach[ROOM_KIT] = r.drumFlags & 1;
-    beach[RHYTHM_MUTE] = r.drumFlags >> 1;
-    beach_ui.octave = r.octave;
-    if (beach[KIT]) beach_ui.page = 1;
+        beach[i] = r->v[i];
+    for (int i = FX_CHORUS; i < end; i++)
+        beach[i] = saved.extra[i - FX_CHORUS];
+    if (beach[ARP_LINK]) beach[ARP_TEMPO] = beach[TEMPO];
+    beach[ROOM_KIT] = r->drumFlags & 1;
+    beach[RHYTHM_MUTE] = r->drumFlags >> 1;
+    beach_ui.octave = r->octave;
+    beach_ui.returnPage = sound_page();
+    beach_ui.page = beach[KIT] ? MIX_PAGE : beach_ui.returnPage;
 }
 
 static void receive_packet(uint32_t m) { beach_midi((m >> 8) & 255, (m >> 16) & 127, (m >> 24) & 127); }
@@ -123,7 +162,10 @@ static const char *value_label(int id, char *buf)
 {
     int v = beach[id];
     if (id == VOICE) return voices[v];
-    if (id == BEACH_MODE) return v ? "BEACH" : "1981";
+    if (id == BEACH_MODE) return sound_names[v];
+    if (id == FX_ROOM) return verb_names[v];
+    if (id == FX_TIME) return digits(v * 10, buf);
+    if (id == FX_CLIP) return v ? "HARD" : "SOFT";
     if (id == RUN) return v ? "PLAY" : "STOP";
     if (id == ROOM_KIT) return v ? "ROOM" : "PS-20";
     if (id == STYLE) return rhythms[v];
@@ -138,8 +180,12 @@ static void adjust(int id, int value)
     char buf[8];
     beach[id] = clamp(value, beach_min[id], beach_max[id]);
     if (id == RUN) beach[SYNC] = 0;
-    if (id != RUN && id < EXPRESSION) beach_ui.dirty = 1;
-    app_say(labels[id], value_label(id, buf));
+    if (id == ARP_TEMPO) beach[ARP_LINK] = 0;
+    if ((id == TEMPO || id == ARP_LINK) && beach[ARP_LINK]) beach[ARP_TEMPO] = beach[TEMPO];
+    if (id == BEACH_MODE) beach_ui.page = beach_ui.returnPage = sound_page();
+    if (id != RUN && id != EXPRESSION && id != AUX) beach_ui.dirty = 1;
+    int latch = id == MEMORY && beach[ARP] && !beach[ABC];
+    app_say(latch ? "ARP LATCH" : labels[id], value_label(id, buf));
 }
 
 // A sound registration only: keep the player's rhythm choice and tempo.
@@ -152,12 +198,15 @@ static void intro_sound(void)
     beach[KIT] = beach[ROOM_KIT] = 0;
     beach[VOICE] = PLUCK;
     beach[DRUMS] = 48;
-    beach[BEACH_MODE] = 1;
+    beach[SYNTH_LEVEL] = 100;
+    beach[ARP_LINK] = 1;
+    beach[ARP_TEMPO] = beach[TEMPO];
+    beach[BEACH_MODE] = SOUND_BEACH;
     beach[TONE] = 44;
     beach[DRIFT] = 6;
     beach[BLOOM] = 24;
     beach[SPACE] = 8;
-    beach_ui.page = 1;
+    beach_ui.page = MIX_PAGE;
     beach_ui.recFromKeys = 0;
     beach_ui.dirty = 1;
     app_say("INTRO", "PLUCK + PS-20");
@@ -168,7 +217,7 @@ static void panel_button(int button)
     static const int switches[] = {BEACH_MODE, ABC, SUSTAIN, SYNC, -1, MEMORY, -1, -1, ARP, -1, -1, -1};
     char buf[8];
     if (button == B_HOME) {
-        beach_ui.page = 0;
+        beach_ui.page = sound_page();
         app_panic();
         app_say("ALL NOTES", "OFF");
     } else if (button == B_PLAY) {
@@ -179,7 +228,7 @@ static void panel_button(int button)
         beach_ui.recHit = 0;
         if (beach_ui.recFromKeys) {
             beach_ui.returnPage = beach_ui.page;
-            beach_ui.page = 1;
+            beach_ui.page = MIX_PAGE;
             beach[KIT] = 1;
             app_say("PADS", "HOLD REC + KEY");
         } else {
@@ -190,15 +239,22 @@ static void panel_button(int button)
         beach_ui.seqStart = plat_ms();
         beach_ui.longSeq = 0;
     } else if (button == B_EDIT) {
-        beach_ui.page = (beach_ui.page + 1) % (sizeof pages / sizeof pages[0]);
+        if (beach_ui.page == LEVELS_PAGE)
+            beach_ui.page = sound_page();
+        else if (beach_ui.page == DETAILS_PAGE)
+            beach_ui.page = MIX_PAGE;
+        else
+            beach_ui.page++;
         app_say("KNOBS", page_names[beach_ui.page]);
     } else if (button == B_SAVE) {
-        Registration r = {.magic = 0x42438102u,
-                          .octave = beach_ui.octave,
-                          .drumFlags = beach[ROOM_KIT] | (beach[RHYTHM_MUTE] << 1)};
+        SavedPanel saved = {.panel = {.magic = 0x42438104u,
+                                      .octave = beach_ui.octave,
+                                      .drumFlags = beach[ROOM_KIT] | (beach[RHYTHM_MUTE] << 1)}};
         for (int i = 0; i < RUN; i++)
-            r.v[i] = beach[i];
-        if (plat_store_save(OBJ_SETTINGS, &r, sizeof r) == 0) {
+            saved.panel.v[i] = beach[i];
+        for (int i = FX_CHORUS; i < PARAMS; i++)
+            saved.extra[i - FX_CHORUS] = beach[i];
+        if (plat_store_save(OBJ_SETTINGS, &saved, sizeof saved) == 0) {
             beach_ui.dirty = 0;
             app_say("PANEL", "SAVED");
         } else
@@ -284,7 +340,7 @@ static void panel_input(void)
     beach_ui.arpKey = arpKey;
     beach_ui.keys = keys;
     beach_ui.buttons = buttons;
-    uint32_t lit = (beach[BEACH_MODE] << B_FX) | (!!beach[ABC] << B_SEL) | (beach[SUSTAIN] << B_ENV) |
+    uint32_t lit = (!!beach[BEACH_MODE] << B_FX) | (!!beach[ABC] << B_SEL) | (beach[SUSTAIN] << B_ENV) |
                    (beach[SYNC] << B_LFO) | (beach[MEMORY] << B_GLO) | (beach_ui.dirty << B_SAVE) |
                    (!!beach[ARP] << B_ARP) | (beach[RHYTHM_MUTE] << B_SEQ) | (beach_playing << B_PLAY) |
                    (beach[KIT] << B_REC);
@@ -379,13 +435,31 @@ static void rockers(int x, int y, int count, int selected, uint16_t colour)
     cv_rect(x + count * 15, y, 4, 23, selected >= count ? C_PUNCH : C_INK);
 }
 
+static void draw_wordmark(void)
+{
+    const uint8_t *runs = wordmark_runs;
+    uint16_t ink[16];
+    for (int i = 1; i <= 15; i++)
+        ink[i] = cover_mix(C_SHELL, splash_colours[2], i == 15 ? 16 : i);
+    for (int y = 0; y < WORDMARK_HEIGHT; y++) {
+        for (int x = 0; x < WORDMARK_WIDTH;) {
+            uint8_t run = *runs++;
+            int length = (run >> 4) + 1, colour = run & 15;
+            if (colour) cv_rect(10 + x, 2 + y, length, 1, ink[colour]);
+            x += length;
+        }
+    }
+}
+
 static void beach_draw(void)
 {
     char buf[8];
     cv_begin(240, 130, C_SHELL);
-    cv_text(10, 4, &FONT_M, APP_NAME, C_INK);
-    cv_rect(157, 6, 68, 17, beach[BEACH_MODE] ? C_SEA : C_WAVE);
-    cv_text(164, 7, &FONT_B, beach[BEACH_MODE] ? "FX BEACH" : "FX 1981", C_WHITE);
+    draw_wordmark();
+    int mode = beach[BEACH_MODE];
+    static const char *const badges[] = {"FX 1981", "FX BEACH", "FX CUSTOM"};
+    cv_rect(151, 6, 78, 17, mode == SOUND_CUSTOM ? C_PUNCH : mode == SOUND_BEACH ? C_SEA : C_WAVE);
+    cv_text(158, 7, &FONT_B, badges[mode], C_WHITE);
     cv_rect(10, 31, 220, 1, C_INK);
     int kit = beach[KIT], voice = beach[VOICE];
     const char *bank = kit ? "PRESET / DRUM KIT" : voice >= PLUCK ? "PRESET / LAZULI" : "PRESET / ORCHESTRA";
@@ -429,22 +503,36 @@ static void beach_draw(void)
     for (int i = 0; i < 4; i++) {
         int x = 10 + 56 * i, id = pages[beach_ui.page][i];
         static const char *const compact[PARAMS] = {[ABC] = "CHORD", [MULTI] = "MULTI", [ARP] = "ARP",
-                                                    [RHYTHM_MUTE] = "MUTE", [ROOM_KIT] = "KIT"};
-        cv_text(x, 0, &FONT_XS, compact[id] ? compact[id] : labels[id], C_INK);
+                                                    [RHYTHM_MUTE] = "MUTE", [ROOM_KIT] = "KIT",
+                                                    [FX_FEEDBACK] = "FEEDBK", [ARP_LINK] = "LINK"};
+        const char *label = compact[id] ? compact[id] : labels[id];
+        if (id == MEMORY && beach[ARP] && !beach[ABC]) label = "LATCH";
+        cv_text(x, 0, &FONT_XS, label, C_INK);
         cv_rect(x, 16, 49, 5, C_INK);
-        cv_rect(x + 40 * beach[id] / beach_max[id], 13, 9, 11, C_SUN);
+        int pos = 40 * (beach[id] - beach_min[id]) / (beach_max[id] - beach_min[id]);
+        cv_rect(x + pos, 13, 9, 11, C_SUN);
         cv_text(x, 26, &FONT_XS, value_label(id, buf), C_INK);
     }
     cv_rect(0, 43, 240, 30, C_INK);
     if (beach_ui.until) {
         int x = cv_text(10, 49, &FONT_B, beach_ui.msg[0], C_WHITE);
         cv_text(x + 8, 49, &FONT_B, beach_ui.msg[1], C_SUN);
+    } else if (beach_ui.page == LEVELS_PAGE) {
+        cv_text(10, 49, &FONT_B, beach[ARP_LINK] ? "ARP: LINKED" : "ARP: FREE", C_SUN);
+        cv_text(110, 49, &FONT_B, beach[ARP_LINK] ? "K3: SET BPM" : "K4: LINK", C_WHITE);
     } else if (beach[KIT])
         cv_text(10, 49, &FONT_B, "REC: BACK TO KEYS", C_SUN);
     else if (beach[ARP] && !beach[ABC]) {
-        cv_text(10, 49, &FONT_B, beach[ARP] == 1 ? "ARP UP" : "ARP UP-DOWN", C_SUN);
-        cv_text(108, 49, &FONT_B, beach[MEMORY] ? "LATCH" : "HOLD KEYS", C_WHITE);
-        if (beach_playing) cv_text(189, 49, &FONT_B, "PLAY", C_WHITE);
+        cv_text(10, 49, &FONT_B, "ARP", C_SUN);
+        cv_text(38, 49, &FONT_B, arp_names[beach[ARP]], C_SUN);
+        cv_text(108, 49, &FONT_B, beach[MEMORY] ? "LATCH" : "GLO: LATCH", C_WHITE);
+        if (!beach[ARP_LINK])
+            cv_text(189, 49, &FONT_B, digits(beach[ARP_TEMPO], buf), C_SUN);
+        else if (beach_playing)
+            cv_text(189, 49, &FONT_B, "PLAY", C_WHITE);
+    } else if (beach_ui.page == EFFECTS_PAGE || beach_ui.page == DETAILS_PAGE) {
+        cv_text(10, 49, &FONT_B, beach_ui.page == EFFECTS_PAGE ? "FX 1/2" : "FX 2/2", C_SUN);
+        cv_text(88, 49, &FONT_B, beach_ui.page == EFFECTS_PAGE ? "EDIT: FX DETAILS" : "EDIT: MIX", C_WHITE);
     } else {
         cv_text(10, 49, &FONT_B, beach[SUSTAIN] ? "SUSTAIN" : "KEYS", C_SUN);
         cv_text(68, 49, &FONT_B, beach[ABC] ? abc_names[beach[ABC]] : "MANUAL", C_WHITE);

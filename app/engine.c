@@ -7,9 +7,13 @@
 #define TICK (RATE * 60)
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
-const uint8_t beach_min[PARAMS] = {[TEMPO] = 40};
-const uint8_t beach_max[PARAMS] = {100, 100, 100, 100, 100, 100, 100, 100, LAYER, 7, 220, 1,  2,
-                                   1,   1,   2,   1,   1,   1,   1,   1,   1,     1, 100, 100};
+const uint8_t beach_min[PARAMS] = {[TEMPO] = 40, [FX_TIME] = 5, [ARP_TEMPO] = 40};
+const uint8_t beach_max[PARAMS] = {
+    100, 100, 100, 100, 100, 100, 100, 100, LAYER, 7, 220, 1, 2, 1, 1, ARP_DOWN, 1, 1,
+    SOUND_CUSTOM, 1, 1, 1, 1, 100, 100,
+    100, 100, 100, 100, VERB_PLATE, MAX_ECHO_TIME, 85, 1,
+    [SYNTH_LEVEL] = 100, [ARP_TEMPO] = 220, [ARP_LINK] = 1
+};
 const uint8_t beach_pads[PERCUSSION] = {36, 38, 42, 64, 63, 60};
 volatile uint8_t beach[PARAMS];
 volatile int beach_step, beach_bar, beach_playing, beach_light;
@@ -66,14 +70,19 @@ static struct {
     Pipe picks[10];
     Drum drums[PERCUSSION];
     KeyArp keys;
-    uint32_t noise, lower, chordKeys, latchKeys, clock, standby, arpIndex, next;
+    uint32_t noise, lower, chordKeys, latchKeys, clock, standby, arpIndex, harpClock, next;
     int chord[4], count, pedal, lastABC, lastStyle, lastFill, syncLatch;
     float previous, hatFilter, brush1, brush2, vibrato, slow, wow, flutter, gain, tone;
     float damping[4];
-    unsigned write, tap[4];
+    unsigned write, tap[4], diffuse[2], roomAge;
+    int spaceType;
+    unsigned echoWrite, echoAge, echoTime, nextTime;
+    float echoFade, echoTone;
 } e;
 static float delay[2048] PLAT_POOL;
 static float room[4][3631] PLAT_POOL;
+static float diffuser[2][347] PLAT_POOL;
+static float echo[MAX_ECHO_TIME * (RATE / 100)] PLAT_POOL;
 
 static float read_wave(const int16_t *w, float phase)
 {
@@ -333,7 +342,17 @@ static void bass_note(int index)
     sound(10, BASS_PIPE, 32 + (pitch + 4) % 12, .19f);
 }
 
-static void arrange(const Pattern *pattern)
+static void harp_stroke(int arp)
+{
+    int size = e.count * 2;
+    int idx = e.arpIndex++ % (arp == ARP_UP_DOWN ? size * 2 - 2 : size);
+    if (arp == ARP_DOWN) idx = size - 1 - idx;
+    else if (idx >= size) idx = 2 * size - 2 - idx;
+    int type = beach[VOICE] == PLUCK || beach[VOICE] == LAYER ? PLUCK : HARP_PIPE;
+    sound(15, type, e.chord[idx % e.count] + 12 + 12 * (idx / e.count), .12f);
+}
+
+static void arrange(const Pattern *pattern, int linkedArp)
 {
     int step = beach_step;
     if (!beach[RHYTHM_MUTE]) {
@@ -351,14 +370,9 @@ static void arrange(const Pattern *pattern)
     } else if (pattern->row[6][step] == 'x')
         bass_note(0);
     if (pattern->row[7][step] == 'x') organ_chord();
-    int arp = beach[ARP];
-    if (arp && (pattern->division == 3 ? step % 3 != 1 : !(step % 2))) {
-        int size = e.count * 2;
-        int idx = e.arpIndex++ % (arp == 1 ? size : size * 2 - 2);
-        if (idx >= size) idx = 2 * size - 2 - idx;
-        int type = beach[VOICE] == PLUCK || beach[VOICE] == LAYER ? PLUCK : HARP_PIPE;
-        sound(15, type, e.chord[idx % e.count] + 12 + 12 * (idx / e.count), .12f);
-    }
+    // Only linked arpeggios follow the arranger's swing subdivisions.
+    if (linkedArp && (pattern->division == 3 ? step % 3 != 1 : !(step % 2)))
+        harp_stroke(linkedArp);
 }
 
 static void update_chord(void)
@@ -380,7 +394,7 @@ static void update_chord(void)
         e.lastStyle = beach[STYLE];
         beach_step = -1;
         beach_bar = e.arpIndex = 0;
-        e.clock = TICK;
+        e.clock = e.harpClock = TICK;
     }
     // An enable in the second half counts the *following* bar as one.
     // -1 is the remainder before that downbeat; never play a fill there.
@@ -428,9 +442,7 @@ void beach_panic(void)
     e = (__typeof__(e)){.noise = 1981, .lastStyle = -1};
     for (unsigned i = 0; i < COUNT(delay); i++)
         delay[i] = 0;
-    for (unsigned i = 0; i < COUNT(room); i++)
-        for (unsigned j = 0; j < COUNT(room[i]); j++)
-            room[i][j] = 0;
+    // roomAge and echoAge fence off old samples without clearing the long lines in the IRQ.
     beach[RUN] = beach[SYNC] = beach_playing = beach_bar = beach_light = 0;
     beach_step = beach_arp_note = -1;
 }
@@ -438,7 +450,8 @@ void beach_panic(void)
 void beach_init(void)
 {
     static const uint8_t defaults[PARAMS] = {65, 18, 32, 34, 75, 70, 72, 65, 5, 5, 94,
-                                             0,  0,  0,  0,  0,  0,  0,  0,  0, 0};
+                                             [FX_TIME] = 32, [FX_FEEDBACK] = 38,
+                                             [SYNTH_LEVEL] = 100, [ARP_TEMPO] = 94, [ARP_LINK] = 1};
     for (int i = 0; i < PARAMS; i++)
         beach[i] = defaults[i];
     beach[EXPRESSION] = 100;
@@ -461,6 +474,9 @@ static void arp_rewind(KeyArp *a)
 {
     arp_release();
     a->clock = TICK;
+    // A left-to-right chord can arrive over several scans. Collect the top
+    // note for 12 ms before the first Down stroke, not on every repeat.
+    if (beach[ARP] == ARP_DOWN) a->clock -= (RATE * 12 / 1000) * beach[ARP_TEMPO] * 2;
     a->last = -1;
     a->direction = 1;
 }
@@ -521,13 +537,14 @@ static void arp_tick(KeyArp *a, unsigned increment)
 {
     if (a->clock >= TICK) {
         a->clock -= TICK;
-        if (beach[ARP] == 1) a->direction = 1;
+        int pattern = beach[ARP];
+        if (pattern != ARP_UP_DOWN) a->direction = pattern == ARP_DOWN ? -1 : 1;
         int n = next_pitch(a, a->last, a->direction);
-        if (n < 0 && beach[ARP] == 2) {
+        if (n < 0 && pattern == ARP_UP_DOWN) {
             a->direction = -a->direction;
             n = next_pitch(a, a->last, a->direction);
         }
-        if (n < 0) n = next_pitch(a, -1, 1);
+        if (n < 0) n = next_pitch(a, a->direction < 0 ? 128 : -1, a->direction);
         a->last = n;
         a->slot = play_voice(n, a->notes[n]);
         beach_arp_note = n;
@@ -621,21 +638,69 @@ static float chorus(float offset)
     return a + (at - i) * (delay[(i + 1) & 2047] - a);
 }
 
-// Four unequal, low-pass damped delay lines with orthogonal feedback.
-static void ambience(float input, float amount, float *left, float *right)
+// Keep the Beach network intact. Custom rooms set decay independently of wet level.
+typedef struct {
+    unsigned length[4];
+    float brightness, feedback;
+} Space;
+static const Space spaces[] = {
+    [VERB_ROOM] = {{631, 887, 1153, 1423}, .40f, .71f},
+    [VERB_HALL] = {{2017, 2539, 3163, 3613}, .22f, .89f},
+    [VERB_PLATE] = {{997, 1289, 1487, 1789}, .68f, .90f},
+    [VERB_PLATE + 1] = {{1559, 2081, 2801, 3631}, .29f, 0},
+};
+
+static float diffuse(float input, int line, unsigned length)
 {
-    static const unsigned length[] = {1559, 2081, 2801, 3631};
+    unsigned pos = e.diffuse[line];
+    float delayed = e.roomAge < length ? 0 : diffuser[line][pos];
+    float out = delayed - .62f * input;
+    diffuser[line][pos] = input + .62f * out;
+    e.diffuse[line] = pos + 1 == length ? 0 : pos + 1;
+    return out;
+}
+
+static void ambience(const Space *space, float input, float amount, float feedback, float *left, float *right)
+{
     float sum = 0;
     for (int i = 0; i < 4; i++) {
-        e.damping[i] += .29f * (room[i][e.tap[i]] - e.damping[i]);
+        float reflected = e.roomAge < space->length[i] ? 0 : room[i][e.tap[i]];
+        e.damping[i] += space->brightness * (reflected - e.damping[i]);
         sum += e.damping[i];
     }
     for (int i = 0; i < 4; i++) {
-        room[i][e.tap[i]] = input + (.62f + .30f * amount) * (.5f * sum - e.damping[i]);
-        if (++e.tap[i] == length[i]) e.tap[i] = 0;
+        room[i][e.tap[i]] = input + feedback * (.5f * sum - e.damping[i]);
+        if (++e.tap[i] == space->length[i]) e.tap[i] = 0;
     }
+    if (e.roomAge < COUNT(room[0])) e.roomAge++;
     *left += amount * .45f * (e.damping[0] - e.damping[2]);
     *right += amount * .45f * (e.damping[1] - e.damping[3]);
+}
+
+static float echo_tap(unsigned time)
+{
+    if (e.echoAge < time) return 0;
+    unsigned pos = e.echoWrite < time ? e.echoWrite + COUNT(echo) : e.echoWrite;
+    return echo[pos - time];
+}
+
+static float repeat(float input, float feedback)
+{
+    float tap = echo_tap(e.echoTime);
+    // Crossfade fixed taps rather than pitching a live tail when the knob moves.
+    if (e.nextTime != e.echoTime) {
+        e.echoFade += 1.f / 512;
+        tap += e.echoFade * (echo_tap(e.nextTime) - tap);
+        if (e.echoFade >= 1) {
+            e.echoTime = e.nextTime;
+            e.echoFade = 0;
+        }
+    }
+    e.echoTone += .36f * (tap - e.echoTone);
+    echo[e.echoWrite] = input + feedback * e.echoTone;
+    if (++e.echoWrite == COUNT(echo)) e.echoWrite = 0;
+    if (e.echoAge < COUNT(echo)) e.echoAge++;
+    return tap;
 }
 
 void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
@@ -645,11 +710,42 @@ void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
     const Pattern *pattern = &styles[e.lastStyle];
     unsigned tempo = beach[TEMPO];
     unsigned tick = tempo * pattern->division;
-    int processed = beach[BEACH_MODE];
-    float tone = processed ? .065f + .008f * beach[TONE] : 1;
-    float wet = processed ? .01f : 0;
-    float drift = wet * beach[DRIFT], bloom = wet * beach[BLOOM], space = wet * beach[SPACE];
-    float drums = .0026f * beach[DRUMS], bass = .01f * beach[BASS];
+    unsigned arpTick = beach[ARP_TEMPO] * 2;
+    int direction = beach[ARP];
+    int linkedArp = beach[ARP_LINK] ? direction : ARP_OFF;
+    int freeHarp = e.count && !linkedArp && direction;
+    if (!e.count || !direction) e.harpClock = TICK;
+    int mode = beach[BEACH_MODE], custom = mode == SOUND_CUSTOM;
+    float tone = mode == SOUND_BEACH ? .065f + .008f * beach[TONE] : 1;
+    float wet = mode == SOUND_1981 ? 0 : .01f;
+    float drift = mode == SOUND_BEACH ? wet * beach[DRIFT] : 0;
+    float bloom = wet * beach[custom ? FX_CHORUS : BLOOM];
+    float space = wet * beach[custom ? FX_REVERB : SPACE];
+    int type = custom ? beach[FX_ROOM] : VERB_PLATE + 1;
+    const Space *verb = &spaces[type];
+    float decay = custom ? verb->feedback : .62f + .30f * space;
+    if (type != e.spaceType || (custom && !space && e.roomAge)) {
+        e.spaceType = type;
+        e.roomAge = 0;
+        for (int i = 0; i < 4; i++) {
+            e.damping[i] = 0;
+            e.tap[i] = 0;
+        }
+    }
+    float echoMix = custom ? .0075f * beach[FX_DELAY] : 0;
+    float feedback = .01f * beach[FX_FEEDBACK];
+    unsigned time = beach[FX_TIME] * (RATE / 100);
+    if (!echoMix || !e.echoAge) {
+        e.echoAge = 0;
+        e.echoTone = e.echoFade = 0;
+        e.echoTime = e.nextTime = time;
+    } else if (e.echoTime == e.nextTime)
+        e.nextTime = time;
+    float drive = custom ? .01f * beach[FX_DRIVE] : 0;
+    float push = 1 + 24 * drive * drive, trim = 1 / (1 + 2.6f * drive);
+    int hard = beach[FX_CLIP];
+    float synth = .01f * beach[SYNTH_LEVEL], drums = .0026f * beach[DRUMS];
+    float bass = .01f * beach[BASS];
     float chords = .01f * beach[CHORD], arp = .01f * beach[HARP];
     float target = gain * (8300000.f / 4096) * (.01f * beach[EXPRESSION]);
     // The standby lamp is clocked in samples like the arranger. It never
@@ -671,11 +767,18 @@ void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
                     beach_bar = (beach_bar + 1) % 8;
                 }
                 beach_light = beach_step == 0;
-                arrange(pattern);
+                arrange(pattern, linkedArp);
             }
             e.clock += tick;
+            if (freeHarp) {
+                if (e.harpClock >= TICK) {
+                    e.harpClock -= TICK;
+                    harp_stroke(direction);
+                }
+                e.harpClock += arpTick;
+            }
         }
-        if (e.keys.count) arp_tick(&e.keys, tempo * 2);
+        if (e.keys.count) arp_tick(&e.keys, arpTick);
         float vibe = advance(&e.vibrato, 512.f * 6.5f / RATE);
         float slow = advance(&e.slow, 512.f * 4.f / RATE);
         float wow = advance(&e.wow, 512.f * .37f / RATE);
@@ -692,12 +795,17 @@ void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
         x += bass * sample(&e.pipe[10], 0, 0, detune);
         for (int i = 11; i < 15; i++)
             x += chords * sample(&e.pipe[i], 0, 0, detune);
-        x += arp * sample(&e.pipe[15], 0, 0, detune) + drums * percussion();
+        x += arp * sample(&e.pipe[15], 0, 0, detune);
+        x = synth * x + drums * percussion();
         e.tone += tone * (x - e.tone);
         x = e.tone * 1.85f;
-        if (processed)
+        if (mode == SOUND_BEACH)
             x /= 1 + (1 + 1.6f * drift) * x * x * .31f;
-        else if (fm_fabsf(x) > .8f) {
+        else if (drive) {
+            float hot = fm_clampf(x * push, -1.5f, 1.5f);
+            float shaped = hard ? fm_clampf(hot, -1, 1) : hot * (1 - (4.f / 27) * hot * hot);
+            x += drive * (trim * shaped - x);
+        } else if (fm_fabsf(x) > .8f) {
             // Preserve the measured spectrum at ordinary levels. Leave
             // headroom for coincident attacks on the ten-voice dry bus.
             float over = fm_fabsf(x) - .8f;
@@ -710,9 +818,25 @@ void beach_render(int32_t *lr, uint32_t n, uint32_t gain)
             r += bloom * .6f * chorus(773 + 123 * flutter);
         }
         e.write = (e.write + 1) & 2047;
-        ambience((l + r) * .5f, space, &l, &r);
+        if (echoMix) {
+            float echoOut = echoMix * repeat((l + r) * .5f, feedback);
+            l += echoOut;
+            r += echoOut;
+        }
+        if (!custom || space) {
+            float send = (l + r) * .5f;
+            if (custom) send = diffuse(diffuse(send, 0, 191), 1, 347);
+            ambience(verb, send, space, decay, &l, &r);
+        }
         e.gain += .005f * (target - e.gain);
         lr[2 * j] = (int32_t)(e.gain * fm_clampf(l, -1, 1));
         lr[2 * j + 1] = (int32_t)(e.gain * fm_clampf(r, -1, 1));
+    }
+    // Carry the current eighth-note phase into a live unlink, without a second attack.
+    if (linkedArp && e.count && beach_playing) {
+        // A swung pair lasts two steps then one. Keep a pending tick at
+        // the block boundary rather than wrapping it back to zero.
+        int shortStep = pattern->division == 3 && beach_step % 3 == 2;
+        e.harpClock = shortStep ? e.clock : ((beach_step % pattern->division % 2) * TICK + e.clock) / 2;
     }
 }

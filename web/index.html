@@ -56,6 +56,10 @@
         <div id="kits"></div>
         <button id="mute" aria-pressed="false">Mute rhythm</button>
         <span id="arpMode"></span>
+        <button id="latch" aria-pressed="false" hidden title="Same as Memory on the keyboard or GLO on the FM-1">Latch arp</button>
+        <div id="arpSpeed" hidden>
+          <button id="arpLink" aria-pressed="true" title="Follow the rhythm tempo">Link tempo</button>
+        </div>
       </section>
       <section class="expansion">
         <div class="part">
@@ -63,8 +67,10 @@
           <div id="pads"></div>
         </div>
         <div class="part">
-          <h2>Colour <span id="mode" role="group" aria-label="Sound mode"></span></h2>
-          <div id="colour"></div>
+          <h2>Sound <span id="mode" role="group" aria-label="Sound mode"></span></h2>
+          <p id="dry">Dry mono · No added effects</p>
+          <div id="colour" hidden></div>
+          <div id="effects" hidden></div>
         </div>
         <div class="part">
           <h2>Balance</h2>
@@ -73,6 +79,17 @@
         <div class="part">
           <h2>Live <button id="audio-in" aria-pressed="false">Audio in</button></h2>
           <div id="live"></div>
+        </div>
+        <div id="details" hidden>
+          <div class="part">
+            <h2>Reverb type</h2>
+            <div id="verb" role="group" aria-label="Reverb type"></div>
+          </div>
+          <div id="echo" class="part"></div>
+          <div class="part">
+            <h2>Drive clipping</h2>
+            <div id="clip" role="group" aria-label="Drive clipping"></div>
+          </div>
         </div>
       </section>
       <footer>
@@ -92,8 +109,10 @@
         </p>
         <p>
           <b>Sound mode.</b> 1981 is the dry mono instrument, including each voice’s own modulation. Beach
-          adds Tone, Drift, Bloom (stereo chorus), saturation and Space (reverb). Switch modes with FX on the
-          FM-1, even mid-note. Colour edits are remembered while bypassed.
+          adds Tone, Drift, Bloom (stereo chorus), saturation and Space (reverb). Custom starts dry. Raise
+          Chorus, Reverb, Delay or Drive to hear each effect. Choose a short Room, a long Hall or a bright
+          Plate. Time sets the gap between echoes; Feedback at zero gives a single repeat. Try Soft for
+          warmth or Hard for sharper distortion. Your Beach and Custom settings stay separate.
         </p>
         <p>
           <b>Load intro.</b> Hold HOME and tap FX on the FM-1. This stops playback, selects Pluck and PS-20
@@ -101,9 +120,11 @@
           press Start for the selected rhythm. Your tempo stays unchanged.
         </p>
         <p>
-          <b>Standalone arpeggiator.</b> Leave Single and Fingered off. Choose Up or Up/down and hold notes
-          anywhere. The selected voice plays eighth notes at the current tempo, without Start. Memory latches
-          the notes until you play a new group or turn Memory off. Synchro starts the rhythm from any key in
+          <b>Standalone arpeggiator.</b> Leave Single and Fingered off. Choose Up, Up/down or Down and hold notes
+          anywhere. The selected voice plays eighth notes without Start. Move Arp BPM to set an independent
+          tempo for either the keys or the backing arpeggio. Link tempo restores the rhythm speed. Click Latch arp
+          (Memory) to keep playing after release. Lift all keys before playing a replacement group.
+          Synchro starts the rhythm from any key in
           this mode. Mute rhythm keeps the clock, bass, chords, arpeggio and manual pads active while
           silencing automatic drums and fills.
         </p>
@@ -112,7 +133,7 @@
           black key for minor, white for seventh, or both. Fingered plays up to four notes as held. Start runs
           the rhythm; the Start lamp pulses on each quarter while Sync waits, then on each downbeat. With the
           clock stopped, bass and chord sustain together. Memory holds both after release. Multi changes the
-          bass pattern. The two arpeggios follow the chord while the rhythm runs. 8 bar varies a whole
+          bass pattern. The arpeggio follows the chord while the rhythm runs. 8 bar varies a whole
           measure: the first half counts this bar as one, the second half starts counting next bar.
         </p>
         <p>
@@ -120,12 +141,17 @@
           six repeating drum pads, HOME silences. For a quick hit, hold REC, play a pad and release REC to
           return to the keys. The pads and intro open the Mix page with drums on knob 1. Turn PRESET past
           Vibraphone for the three Lazuli sounds. While the pads are on, PRESET switches between PS-20 and
-          Room. Both kits also play the rhythms. FX switches 1981 / Beach, ENV sustain, SEL chord mode, GLO
-          memory, ARP cycles Off / Up / Up-down, LFO arms sync. Tap SEQ for rhythm mute (lit when muted); hold
+          Room. Both kits also play the rhythms. FX cycles 1981 / Beach / Custom, ENV sustain, SEL chord mode, GLO
+          latch / memory, ARP cycles Off / Up / Up-down / Down, LFO arms sync. Tap SEQ for rhythm mute (lit when muted); hold
           it for half a second to toggle the 8-bar variation. With accompaniment or sync, the first 12 keys
-          control the lower register unless using standalone ARP. EDIT cycles the four knobs through Colour,
-          Balance, chord controls (mode, memory, multi bass, arpeggio) and Live. SAVE stores the panel on the
-          FM-1.
+          control the lower register unless using standalone ARP. EDIT cycles Mix, Auto Bass, Live and Levels.
+          Levels has Drums, Synth, Arp BPM and Link. Turning Arp BPM unlinks it from SELECT.
+          Beach starts with Colour; Custom starts with effects, then EDIT opens reverb type, delay time,
+          feedback and clipping. SAVE stores the panel on the FM-1.
+        </p>
+        <p>
+          <b>Balance.</b> Drums sets the pads and automatic rhythm. Synth sets all pitched parts together,
+          including the arpeggio, bass and chords. Both feed the same effects.
         </p>
         <p>
           <b>Live.</b> Expression (MIDI CC 11) swells the instrument, not the external source. Live knobs:

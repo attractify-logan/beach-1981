@@ -116,7 +116,10 @@ fieldset:nth-of-type(1) {
   flex: 4.5;
 }
 fieldset:nth-of-type(2) {
-  flex: 2;
+  flex: 3;
+}
+#harp .unit:nth-child(2) {
+  flex: 1.4;
 }
 fieldset:nth-of-type(3) {
   flex: 8.2;
@@ -431,6 +434,25 @@ input::-webkit-slider-thumb {
 .sounds span {
   margin-left: 18px;
 }
+#arpSpeed[hidden] {
+  display: none;
+}
+#arpSpeed label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: 6px;
+}
+#arpSpeed input {
+  width: 104px;
+}
+#arpSpeed span {
+  margin: 0;
+  min-width: 3ch;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: #efc77d;
+}
 .sounds button {
   border: 1px solid #ffffff47;
   padding: 6px 15px;
@@ -460,13 +482,57 @@ input::-webkit-slider-thumb {
   flex: 1;
   min-width: 232px;
 }
-.part:first-child {
+.expansion > .part:first-child {
   flex: 1.55;
   min-width: 314px;
 }
 .part > div {
   display: flex;
   gap: 7px;
+}
+.expansion [hidden] {
+  display: none;
+}
+#dry {
+  color: #dfd5bf;
+  font-size: 12px;
+  line-height: 28px;
+}
+#details:not([hidden]) {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  border-top: 1px solid #ffffff38;
+  padding-top: 14px;
+}
+#echo {
+  display: flex;
+  gap: 18px;
+  flex: 1.6;
+}
+#mix label,
+#effects label,
+#echo label {
+  gap: 5px;
+}
+#mix label span,
+#effects label span,
+#echo label span {
+  color: #efc77d;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+#details button {
+  flex: 1;
+  border: 1px solid #ffffff47;
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 5px;
+}
+#details button[aria-pressed="true"] {
+  background: #efb854;
+  color: var(--ink);
 }
 h2 {
   font-size: 11px;
@@ -486,7 +552,7 @@ h2 small {
   text-transform: uppercase;
 }
 #mode button {
-  padding: 2px 9px;
+  padding: 2px 6px;
   color: #e6dfcc;
   font: inherit;
   text-transform: uppercase;
@@ -496,11 +562,12 @@ h2 small {
   color: #19242a;
   background: #a9cce3;
 }
-#mode button:last-child[aria-pressed="true"] {
+#mode button:nth-child(2)[aria-pressed="true"] {
   background: #efb854;
 }
-#colour.bypassed input {
-  opacity: 0.55;
+#mode button:last-child[aria-pressed="true"] {
+  background: #c43f25;
+  color: white;
 }
 dialog a {
   color: inherit;
@@ -536,10 +603,14 @@ dialog a {
 }
 .part input {
   width: 100%;
+}
+.part input,
+#arpSpeed input {
   height: 20px;
   background: linear-gradient(transparent 40%, #111 40% 63%, transparent 63%);
 }
-.part input::-webkit-slider-thumb {
+.part input::-webkit-slider-thumb,
+#arpSpeed input::-webkit-slider-thumb {
   width: 12px;
   height: 21px;
   border: 0;
@@ -583,7 +654,7 @@ dialog h1 {
   .expansion {
     padding: 18px;
   }
-  .part:first-child {
+  .expansion > .part:first-child {
     flex: 1 1 100%;
     min-width: 0;
   }

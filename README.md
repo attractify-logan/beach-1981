@@ -12,12 +12,15 @@ I started this because I wanted to play the opening of Beach House’s *Lazuli* 
 
 Beach, 1981 has its own take on all ten Orchestra voices and eight rhythm styles. Switch on **Memory** and the bass and chords keep playing when you lift your hand. Drop the drums out for a few bars and bring them back right on the beat.
 
-## From 1981 to Beach
+## Choose your sound
 
 Hold a chord on **Organ 2** and tap **FX** while it rings.
 
 - **1981** is dry and mono. Try **String** and listen for the vibrato that creeps in after the note starts.
 - **Beach** lets the pitch drift a little. Turn up **Bloom** to spread the sound across the stereo field, then add **Space** for a longer reverb tail.
+- **Custom** starts dry. Turn up **Chorus**, **Reverb**, **Delay** and **Drive** separately. Press **EDIT** for Room, Hall or Plate, delay time, feedback and Soft or Hard clipping. Try Pluck with a 320 ms delay and a little Plate.
+
+Each tap of **FX** moves from 1981 to Beach to Custom and back. In 1981 the knobs go straight to Mix. Switching modes keeps your edits; **SAVE** stores them on the FM-1.
 
 Turn **PRESETS** past Vibraphone for three extra voices: **Pluck**, **Strings**, and **Layer**. On Layer, the pluck dies away and leaves the strings hanging underneath.
 
@@ -37,6 +40,10 @@ Start with the volume low. **Load intro** sets up the sound. You play the notes.
 ![FM-1 emulator with Pluck, Rock at 94 BPM, ARP UP and LATCH active. The lit keys show the three notes to play.](manual/fm1.png)
 
 In the **FM-1 emulator**, click **Switch on**, then **Load intro**. Follow the FM-1 column using **Q E T** for the three notes. Use **PLAY** instead of **HOME** if you want to stop the beat but leave the arpeggio running.
+
+For a **latched descending arp**, leave **SEL** off. From ARP off, tap **ARP** three times for **Down**, then tap **GLO**. Play a chord and lift your hand. The notes repeat from highest to lowest until you replace the chord or switch GLO off. On the web keyboard, choose **Down** and **Latch arp**.
+
+To change the arp without speeding up the drums, press **EDIT** until **Levels** appears. K1 balances drums, K2 sets the synth level, K3 sets an independent arp tempo and K4 links it back to **SELECT**. On the web keyboard, use **Balance** and the **Arp BPM** slider that appears when you select an arpeggio.
 
 Want your right hand free for a melody? Try [automatic bass and chords](manual/README.md#play-melody-over-an-automatic-backing). For a drum break, [play either kit by hand](manual/README.md#play-the-kits).
 
