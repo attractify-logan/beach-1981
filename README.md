@@ -4,7 +4,9 @@
 
 **[Install via The Firmware Hub](https://thefirmwarehub.com/firmware/beach1981/)** · [Firmware download](https://github.com/attractify-logan/beach-1981/releases/latest/download/beach1981.fwsc) · [Browser instruments](https://github.com/attractify-logan/beach-1981/releases/latest/download/Beach-1981-web.zip) · [Player’s manual](manual/README.md) · [PDF](manual/Beach-1981.pdf)
 
-![The Beach, 1981 web keyboard, with a 49-key split keyboard and rows of PS-20-style switches for chords, arpeggios, rhythms and voices.](manual/keyboard.png)
+<p align="center">
+  <img src="manual/boot.gif" width="240" height="240" alt="Beach, 1981 starting up on the FM-1: a field of lights gives way to ivory zebra stripes, then a cream signature on cherry red.">
+</p>
 
 I started this because I wanted to play the opening of Beach House’s *Lazuli* on my FM-1. My Yamaha PS-20 was buried in the closet, but I knew I wanted more than the pluck and the drum sound. Half the fun of that keyboard is holding down one key with your left hand and hearing a whole band come in.
 
@@ -41,6 +43,8 @@ Want your right hand free for a melody? Try [automatic bass and chords](manual/R
 ## Play in a browser
 
 Both instruments run the firmware’s sound engine. You don’t need an FM-1.
+
+![The Beach, 1981 web keyboard, with a 49-key split keyboard and rows of PS-20-style switches for chords, arpeggios, rhythms and voices.](manual/keyboard.png)
 
 Unzip [Beach-1981-web.zip](https://github.com/attractify-logan/beach-1981/releases/latest/download/Beach-1981-web.zip). In the folder containing `index.html`, run:
 
