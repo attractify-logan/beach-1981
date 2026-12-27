@@ -51,7 +51,7 @@ typedef struct {
     uint8_t extra[PARAMS - FX_CHORUS];
 } SavedPanel;
 static struct {
-    uint32_t buttons, keys, until, seqStart, arpKey, started;
+    uint32_t buttons, keys, until, seqStart, arpKey, latched, glowing, started;
     uint8_t splash; // Last frame + 1; zero once playing or skipped.
     int longSeq, recFromKeys, recHit, returnPage;
     uint8_t notes[NKEYS], drums[NKEYS];
@@ -269,7 +269,7 @@ static void panel_button(int button)
     }
 }
 
-static void panel_input(void)
+static void panel_input(int frame)
 {
     uint32_t buttons = plat_buttons(), keys = plat_keys();
     uint32_t pressed = buttons & ~beach_ui.buttons;
@@ -334,6 +334,15 @@ static void panel_input(void)
         }
         plat_midi_send(packet, TO_USB);
     }
+    // Sample the retained group once per display frame, not on every input poll.
+    if (frame) {
+        uint32_t latched = beach[ABC] ? beach_latched_keys(41, 12)
+                                      : beach_latched_keys(53 + 12 * beach_ui.octave, NKEYS);
+        if (beach_ui.latched != latched) {
+            beach_ui.latched = latched;
+            beach_ui.draw = 1;
+        }
+    }
     int playing = beach_arp_note - 53 - 12 * beach_ui.octave;
     uint32_t arpKey = (unsigned)playing < NKEYS ? 1u << playing : 0;
     if (keys != beach_ui.keys || arpKey != beach_ui.arpKey) beach_ui.draw = 1;
@@ -345,7 +354,13 @@ static void panel_input(void)
                    (!!beach[ARP] << B_ARP) | (beach[RHYTHM_MUTE] << B_SEQ) | (beach_playing << B_PLAY) |
                    (beach[KIT] << B_REC);
     plat_glow(1);
-    plat_leds(lit | buttons, beach[ARP] && !beach[ABC] && !beach[KIT] ? arpKey : keys);
+    uint32_t bright = beach[ARP] && !beach[ABC] && !beach[KIT] ? arpKey : keys;
+    uint32_t glowing = beach[KIT] ? 0 : beach_ui.latched & ~bright;
+    plat_leds(lit | buttons, bright);
+    if (glowing != beach_ui.glowing) {
+        plat_lights_mid(0, glowing);
+        beach_ui.glowing = glowing;
+    }
 }
 
 #define C_SHELL RGB(236, 231, 213)
@@ -558,15 +573,16 @@ static void beach_draw(void)
         return;
     }
     static const uint8_t white[] = PLAT_WHITE_KEYS, black[] = PLAT_BLACK_KEYS;
+    uint32_t highlighted = beach_ui.keys | beach_ui.latched;
     for (int i = 0; i < 16; i++)
         cv_rect(8 + i * 14, 76, 13, 32,
                 beach_ui.arpKey >> white[i] & 1 ? C_SEA
-                : beach_ui.keys >> white[i] & 1 ? C_SUN
+                : highlighted >> white[i] & 1   ? C_SUN
                                                 : C_WHITE);
     for (int i = 0; i < 11; i++)
         cv_rect(17 + (black[i] - i - 1) * 14, 76, 9, 19,
                 beach_ui.arpKey >> black[i] & 1 ? C_SEA
-                : beach_ui.keys >> black[i] & 1 ? C_PUNCH
+                : highlighted >> black[i] & 1   ? C_PUNCH
                                                 : C_INK);
     cv_blit(0, 130);
 }
@@ -582,10 +598,10 @@ void app_ui_init(void)
     }
     beach_ui.draw = 1;
 }
-void app_input_only(void) { panel_input(); }
+void app_input_only(void) { panel_input(0); }
 void app_frame(void)
 {
-    panel_input();
+    panel_input(1);
     ann_tick(plat_ms());
     if (beach_ui.splash) {
         uint32_t frame = (plat_ms() - beach_ui.started) / 32;
@@ -641,6 +657,8 @@ __attribute__((used, visibility("default"))) int beach_get(int id)
            : id == -3 ? beach_arp_note
            : id == -5 ? beach_light
            : id == -6 ? web_aux_gain
+           : id == -7 ? (int)beach_latched_keys(36, 24)
+           : id == -8 ? (int)beach_latched_keys(60, 25)
                       : beach_playing;
 }
 #pragma pop_macro("__attribute__")
@@ -659,6 +677,12 @@ int app_expect(const char *what, int *got)
         *got = beach_light;
     else if (!strcmp(what, "arp_note"))
         *got = beach_arp_note;
+    else if (!strcmp(what, "latched"))
+        *got = beach_ui.latched;
+    else if (!strcmp(what, "key_lights"))
+        *got = lit_keys | mid_keys;
+    else if (!strcmp(what, "bright_keys"))
+        *got = lit_keys;
     else if (!strcmp(what, "running"))
         *got = beach_playing;
     else if (!strncmp(what, "param", 5))

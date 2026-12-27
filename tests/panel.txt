@@ -58,6 +58,9 @@ wait 50
 key 3 up
 wait 50
 expect running 1
+expect latched 8
+expect key_lights 8
+expect bright_keys 0
 tap ARP
 press SEQ
 wait 600
@@ -68,6 +71,7 @@ wait 1240
 shot accompaniment.png
 tap HOME
 wait 60
+expect latched 0
 expect running 0
 expect step -1
 spin PRESET 3
@@ -118,8 +122,10 @@ key 26 down
 wait 50
 expect running 0
 expect arp_note 65
+expect key_lights 1
 wait 250
 expect arp_note 91
+expect key_lights 67108864
 wait 250
 expect arp_note 65
 key 0 up
@@ -167,14 +173,21 @@ expect arp_note 127
 wait 500
 expect arp_note 0
 shot down.png
+# Of the MIDI group 0, 69, 127, only 69 is visible at octave +1.
+expect latched 16
+expect key_lights 16
 key 13 down
 wait 40
 key 13 up
 wait 250
 expect arp_note 78
+expect latched 8192
+expect key_lights 8192
 tap GLO
 wait 30
 expect arp_note -1
+expect latched 0
+expect key_lights 0
 tap ARP
 expect param15 0
 tap ARP
@@ -200,9 +213,13 @@ wait 40
 key 7 up
 wait 250
 expect arp_note 72
+expect latched 128
+expect key_lights 128
 midi B0 40 00
 wait 40
 expect arp_note -1
+expect latched 0
+expect key_lights 0
 tap ARP
 tap ARP
 key 0 down
@@ -438,6 +455,7 @@ wait 2200
 expect param15 3
 expect param13 1
 expect arp_note -1
+expect latched 0
 key 0 down
 wait 2
 key 7 down
@@ -450,13 +468,25 @@ key 7 up
 key 12 up
 wait 250
 expect arp_note 72
+expect latched 4225
+expect key_lights 4225
+expect bright_keys 128
 wait 250
 expect arp_note 65
+expect latched 4225
+expect key_lights 4225
+expect bright_keys 1
 wait 250
 expect arp_note 77
+expect latched 4225
+expect key_lights 4225
+expect bright_keys 4096
+shot latched.png
 tap HOME
 wait 40
 expect arp_note -1
+expect latched 0
+expect key_lights 0
 # Dry mode, Rock. A latched Down arp at 120 over 90 BPM.
 tap FX
 tap FX
@@ -532,3 +562,45 @@ wait 40
 expect param35 1
 expect param34 90
 expect param33 100
+# Preview keeps both key colours through the quiet gate, and follows octave changes.
+tap ARP
+tap GLO
+key 0 down
+key 1 down
+key 26 down
+wait 50
+key 0 up
+key 1 up
+key 26 up
+wait 230
+expect arp_note -1
+expect latched 67108867
+expect key_lights 67108867
+expect bright_keys 0
+shot latch-gap.png
+tap OCT-
+wait 50
+expect latched 12288
+expect key_lights 12288
+tap OCT+
+wait 50
+expect latched 67108867
+expect key_lights 67108867
+# Pads show only pad strikes, then the retained chord returns.
+tap REC
+expect key_lights 0
+key 3 down
+wait 40
+expect key_lights 8
+expect bright_keys 8
+key 3 up
+wait 40
+expect key_lights 0
+tap REC
+expect key_lights 67108867
+tap ARP
+tap ARP
+tap ARP
+wait 50
+expect latched 0
+expect key_lights 0

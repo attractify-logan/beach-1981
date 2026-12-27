@@ -56,6 +56,7 @@ extern volatile int beach_step, beach_bar, beach_playing, beach_light;
 extern volatile int beach_arp_note;
 int beach_steps(void);
 int beach_division(void);
+uint32_t beach_latched_keys(int first, int count);
 void beach_init(void);
 void beach_panic(void);
 void beach_midi(int status, int note, int velocity);

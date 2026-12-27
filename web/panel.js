@@ -47,6 +47,17 @@ function showPosition() {
   status(`${voices[state[8]]} / ${rhythms[state[9]]} · ${state[10]} BPM${position}`);
 }
 
+let lowKeys = 0, highKeys = 0;
+function showLatch(low, high) {
+  if (low === lowKeys && high === highKeys) return;
+  lowKeys = low;
+  highKeys = high;
+  for (const [note, key] of piano) {
+    const bit = note < 60 ? low >> (note - 36) : high >> (note - 60);
+    key.classList.toggle("latched", !!(bit & 1));
+  }
+}
+
 async function boot() {
   context = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
   await context.resume();
@@ -75,6 +86,7 @@ async function boot() {
           refresh();
           return;
         }
+        showLatch(data.lowKeys, data.highKeys);
         arpKey?.classList.remove("sounding");
         arpKey = piano.get(data.note);
         arpKey?.classList.add("sounding");
@@ -283,6 +295,8 @@ function silence() {
   for (const source of held.keys()) noteOff(source);
   state[17] = state[20] = 0;
   send({ midi: [0xb0, 120, 0] });
+  showLatch(0, 0);
+  arpKey?.classList.remove("sounding");
   refresh();
 }
 $("power").onclick = async () => {

@@ -19,13 +19,18 @@ globalThis.fm1Part({
     const step = fm.ex.beach_get(-1),
       bar = fm.ex.beach_get(-2),
       note = fm.ex.beach_get(-3),
-      light = fm.ex.beach_get(-5);
-    if (fm.lastStep !== step || fm.lastBar !== bar || fm.lastNote !== note || fm.lastLight !== light) {
+      light = fm.ex.beach_get(-5),
+      lowKeys = fm.ex.beach_get(-7),
+      highKeys = fm.ex.beach_get(-8);
+    if (fm.lastStep !== step || fm.lastBar !== bar || fm.lastNote !== note || fm.lastLight !== light ||
+        fm.lowKeys !== lowKeys || fm.highKeys !== highKeys) {
+      fm.lowKeys = lowKeys;
+      fm.highKeys = highKeys;
       fm.lastLight = light;
       fm.lastNote = note;
       fm.lastStep = step;
       fm.lastBar = bar;
-      fm.part("beach", { step, bar, note, light });
+      fm.part("beach", { step, bar, note, light, lowKeys, highKeys });
     }
   },
 });

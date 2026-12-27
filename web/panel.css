@@ -391,7 +391,16 @@ input::-webkit-slider-thumb {
   transform-origin: top;
   filter: brightness(0.82);
 }
+.key.latched {
+  background: #eeae31;
+  box-shadow: inset 0 -6px 0 #b5771c, inset -1.5px 0 #555;
+}
+.sharp.latched {
+  background: #c43f25;
+  border-bottom-color: #812b1b;
+}
 .key.sounding {
+  border-bottom-color: #225950;
   background: #59b5a7;
   box-shadow: inset 0 -6px 0 #33796f;
 }

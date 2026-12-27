@@ -106,7 +106,7 @@ The signal runs through **Drive → Chorus → Delay → Reverb**. Keys, pads an
 2. Choose a voice. From Off, tap **ARP** once for **Up**, twice for **Up-down**, three times for **Down**, or a fourth time for Off. Hold a group of notes. You don’t need PLAY.
 3. Tap **GLO** to latch any direction. On the web keyboard, **Latch arp** and **Memory** are the same switch. Lift **all** keys before playing a replacement group. Turn latch off and release the keys and sustain pedal to stop, or press **HOME** to silence immediately.
 
-Standalone ARP uses the main voice, not the Harp fader. A held MIDI sustain pedal collects notes.
+Latched keys glow. The current note shines brighter and shows teal on screen. Pads light only on hits. ARP uses the main voice, not Harp. Hold the MIDI sustain pedal to collect notes.
 
 ### Separate the speed and levels
 
